@@ -127,7 +127,8 @@ test.describe("Déconnexion et écritures non enregistrées", () => {
     await banner.locator("button", { hasText: "Voir le détail" }).click();
     const dialog = page.locator(".MuiDialog-root");
     await expect(dialog).toContainText("Compte rendu");
-    await expect(dialog).toContainText("droits insuffisants sur report");
+    // le motif technique n'est pas montré à l'agent
+    await expect(dialog).not.toContainText("droits insuffisants sur report");
 
     await dialog.locator("button", { hasText: "J'ai compris" }).click();
     await expect(banner).toBeHidden();

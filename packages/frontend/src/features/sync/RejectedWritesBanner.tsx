@@ -90,7 +90,6 @@ const RejectedWritesDialog = ({ rejected, onClose }: { rejected: RejectedWrite[]
               <TableRow>
                 <TableCell>Document</TableCell>
                 <TableCell>Date</TableCell>
-                <TableCell>Motif</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -101,7 +100,6 @@ const RejectedWritesDialog = ({ rejected, onClose }: { rejected: RejectedWrite[]
                     {OP_LABELS[entry.op] ? ` (${OP_LABELS[entry.op]})` : ""}
                   </TableCell>
                   <TableCell>{formatDate(entry.date)}</TableCell>
-                  <TableCell>{entry.reason}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

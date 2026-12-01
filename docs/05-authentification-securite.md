@@ -297,7 +297,7 @@ Les noms de fichiers sont générés par le client (identifiants UUID) ou par le
 | Création rejouée | Un `PUT` reçu pour une ligne qui existe déjà (réponse perdue, l'appareil renvoie la création) est appliqué comme une mise à jour, avec les mêmes contrôles qu'un `PATCH`. Les tables sans `PATCH` le refusent |
 | Constat envoyé | Un constat dont le PDF existe n'est pas modifiable (ni ses sections, alertes et pièces jointes), sauf s'il a été refusé par le validateur ; seul l'indicateur de suppression `disabled` reste modifiable |
 
-Un refus est répondu en HTTP 200 `{success:false, reason}` (pour ne pas bloquer la file du client) et signalé à Sentry. Le motif nomme une table, une opération ou des colonnes, jamais des données. Le frontend l'enregistre et l'affiche à l'agent (voir [08 § 4.3](08-synchronisation-hors-ligne.md#43-envoi-des-écritures--uploaddata)). Le détail des règles est dans [04 §6.2](04-backend-api.md).
+Un refus est répondu en HTTP 200 `{success:false, reason}` (pour ne pas bloquer la file du client) et signalé à Sentry. Le motif nomme une table, une opération ou des colonnes, jamais des données. Le frontend l'enregistre et signale le refus à l'agent, sans le motif (voir [08 § 4.3](08-synchronisation-hors-ligne.md#43-envoi-des-écritures--uploaddata)). Le détail des règles est dans [04 §6.2](04-backend-api.md).
 
 Risques restants :
 

@@ -184,7 +184,7 @@ sequenceDiagram
 - La saisie est enregistrée localement **500 ms** après la dernière frappe, et au moment de quitter un formulaire.
 - Côté serveur, la règle est **le dernier qui écrit gagne**, sans détection de conflit. Côté client, une modification distante est réinjectée dans le formulaire ouvert, sauf dans le champ en cours de saisie.
 - Le connecteur envoie et acquitte les opérations **une par une**, dans l'ordre. Une erreur réseau ou 5xx garde l'opération dans la file ; une même erreur 4xx reçue 5 fois de suite met l'opération de côté (voir [08](08-synchronisation-hors-ligne.md)).
-- **Écritures refusées** : un refus du serveur (HTTP 200 `success:false`) ou une opération mise de côté est enregistré localement et signalé à l'agent dans un **bandeau** en haut de toutes les pages, avec le document, la date et le motif. PowerSync renvoie ensuite l'état du serveur, ce qui annule la modification locale.
+- **Écritures refusées** : un refus du serveur (HTTP 200 `success:false`) ou une opération mise de côté est enregistré localement et signalé à l'agent dans un **bandeau** en haut de toutes les pages, avec le document et la date (le motif, technique, n'est pas affiché ; il reste enregistré et envoyé à Sentry). PowerSync renvoie ensuite l'état du serveur, ce qui annule la modification locale.
 - Les identifiants des lignes sont générés **côté client** (UUID v4 ou v7).
 - Plusieurs colonnes texte stockent des listes avec des séparateurs non échappés (voir [15](15-regles-cachees-et-pieges.md)).
 

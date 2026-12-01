@@ -243,7 +243,7 @@ pièces jointes.
 3. **Écriture refusée** : si le serveur répond `success: false` (refus de droits, erreur SQL, utilisateur absent de la
    table `user`), l'opération est acquittée mais **enregistrée localement** (table, identifiant, opération, date,
    motif ; 50 au plus, dans le `localStorage`) et signalée à Sentry (table, opération, motif). Un **bandeau** prévient
-   l'agent et lui montre le détail (document, date, motif). La modification locale est ensuite remplacée par l'état
+   l'agent et lui montre le détail (document, date ; le motif n'est pas affiché). La modification locale est ensuite remplacée par l'état
    serveur (§ 4.4).
 4. **Erreur répétée** : si le serveur répond **5 fois de suite** à la même opération par une erreur 4xx qui ne dépend
    ni de la session ni de la charge (hors 401, 403, 408, 425 et 429), l'opération est **mise de côté** : retirée de
