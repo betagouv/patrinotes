@@ -1,7 +1,7 @@
 import { Center } from "#components/MUIDsfr.tsx";
 import { fr } from "@codegouvfr/react-dsfr";
 import { Box, Stack, Typography } from "@mui/material";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/mentions-legales")({
   component: RouteComponent,
@@ -58,16 +58,12 @@ const MentionLegales = () => {
       <Typography variant="h2">Accessibilité</Typography>
       <Typography variant="body1">
         <Box mb="8px">
-          La conformité aux normes d'accessibilité numérique est un{" "}
-          <a
-            className="fr-link"
-            target="_blank"
-            title="collectif-objets.beta.gouv.fr - ouvre une nouvelle fenêtre"
-            href="https://collectif-objets.beta.gouv.fr/declaration_accessibilite"
-          >
-            objectif ultérieur
-          </a>{" "}
-          mais nous tâchons de rendre cette plateforme accessible à toutes et à tous.
+          La conformité aux normes d'accessibilité numérique est un objectif ultérieur mais nous tâchons de rendre cette
+          plateforme accessible à toutes et à tous. Son état de conformité est détaillé dans la{" "}
+          <Link to="/accessibilite" className="fr-link">
+            déclaration d'accessibilité
+          </Link>
+          .
           <br />
         </Box>
         Pour en savoir plus, vous pouvez consulter la{" "}
