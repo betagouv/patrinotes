@@ -141,7 +141,7 @@ const WithReport = ({ report }: { report: Report }) => {
             }}
           >
             <SyncFormBanner newObject={newObject} />
-            <Tabs control={[tab ?? "my", setTab]} options={options} />
+            <Tabs control={[tab ?? "my", setTab]} options={options} label="Compte-rendu" />
           </form>
         </FormProvider>
       </Flex>

@@ -23,6 +23,7 @@ export const FurtherInfoChips = (props: BoxProps & { disabled?: boolean }) => {
       {...props}
       onChange={(values) => form.setValue("furtherInformation", values.join(","))}
       label="Bonnes pratiques"
+      headingLevel="h2"
       clauseId="bonnes-pratiques"
     />
   );

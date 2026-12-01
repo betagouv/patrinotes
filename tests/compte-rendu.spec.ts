@@ -20,6 +20,9 @@ test.describe("Compte-rendu flow", () => {
     await page.getByText("Créer un compte-rendu").click();
     await page.waitForURL((url) => url.pathname.startsWith("/edit/"));
     await page.waitForResponse((response) => response.url().includes("/upload-data") && response.status() === 200);
+    await expect(page.getByRole("heading", { level: 1, name: "Compte-rendu" })).toBeVisible();
+    await expect(page.getByRole("tablist", { name: "Compte-rendu" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 2, name: "Le rendez-vous" })).toBeVisible();
 
     // ---------------------------------------------------------------------------
     // Step 1: RDV — fill mandatory fields
@@ -46,6 +49,9 @@ test.describe("Compte-rendu flow", () => {
     // Submit — navigates to /pdf/$reportId?mode=view
     await page.getByRole("button", { name: "Créer le CR" }).click();
     await page.waitForURL((url) => url.pathname.startsWith("/pdf/") && url.search.includes("mode=view"));
+    await expect(page.getByRole("heading", { level: 1, name: /^Prévisualisation du compte-rendu/ })).toBeVisible();
+    // alternative accessible à l'aperçu (canvas) : lien de téléchargement du PDF
+    await expect(page.getByRole("link", { name: /Télécharger le compte-rendu/ })).toBeVisible({ timeout: 30_000 });
 
     // ---------------------------------------------------------------------------
     // Step 3: PDF preview — click "Continuer" to go to send mode
@@ -56,8 +62,8 @@ test.describe("Compte-rendu flow", () => {
     // ---------------------------------------------------------------------------
     // Step 4: Send mode — type recipient email and send
     // ---------------------------------------------------------------------------
-    // The EmailInput has no label; locate it as the only text input in the banner
-    const emailInput = page.locator('input[type="text"]').first();
+    // pas de titre en mode courriels : « Courriels » est le libellé du champ
+    const emailInput = page.getByLabel("Courriels");
     await emailInput.waitFor();
     const mailId = new Date().getTime();
     await emailInput.fill(`marie.dupont+${mailId}@example.com`);
@@ -72,7 +78,7 @@ test.describe("Compte-rendu flow", () => {
     // Step 5: Sent confirmation screen
     // ---------------------------------------------------------------------------
     await page.waitForURL((url) => url.search.includes("mode=sent"));
-    await expect(page.getByText("Votre compte-rendu a bien été envoyé !")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Votre compte-rendu a bien été envoyé !" })).toBeVisible();
 
     // ---------------------------------------------------------------------------
     // Step 6: Verify the email reached mailpit
@@ -112,7 +118,7 @@ test.describe("Compte-rendu flow", () => {
     // under the field (the same text is also announced to screen readers)
     const limitMessage = page.locator(".fr-error-text", { hasText: "20 destinataires au maximum par envoi." });
 
-    const emailInput = page.locator('input[type="text"]').first();
+    const emailInput = page.getByLabel("Courriels");
     await emailInput.waitFor();
     // several addresses pasted at once give one tag each
     await emailInput.fill(Array.from({ length: 19 }, (_, i) => address(i + 1)).join(", "));

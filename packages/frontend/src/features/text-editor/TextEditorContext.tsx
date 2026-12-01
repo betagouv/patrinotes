@@ -17,6 +17,14 @@ export const TextEditorContext = createContext<{ editor: Editor | null }>({
   editor: null,
 });
 
+export const DEFAULT_TEXT_EDITOR_LABEL = "Contenu du document";
+
+export const textEditorAttributes = (label: string) => ({
+  role: "textbox",
+  "aria-multiline": "true",
+  "aria-label": label,
+});
+
 export const TextEditorContextProvider = ({ children, ...props }: PropsWithChildren<BoxProps>) => {
   const editor = useEditor({
     // TipTap 2 behaviour: the toolbar (active marks) and the PDF preview (editor.getHTML()) re-render on each change
@@ -78,6 +86,10 @@ export const TextEditorContextProvider = ({ children, ...props }: PropsWithChild
       // HTML and no command created any. Column blocks of the templates are kept as is by CustomHTML.
     ],
     content: "",
+    editorProps: {
+      // zone éditable (contenteditable) exposée comme un champ de saisie multiligne ; son nom est posé par TextEditor
+      attributes: textEditorAttributes(DEFAULT_TEXT_EDITOR_LABEL),
+    },
   });
 
   return (

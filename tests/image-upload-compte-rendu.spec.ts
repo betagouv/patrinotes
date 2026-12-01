@@ -101,7 +101,7 @@ test.describe("Image upload — compte-rendu flow", () => {
     await continueButton.click();
     await page.waitForURL((url) => url.search.includes("mode=send"));
 
-    const emailInput = page.locator('input[type="text"]').first();
+    const emailInput = page.getByLabel("Courriels");
     await emailInput.waitFor();
     await emailInput.fill("test-report@example.com");
     await emailInput.press("Enter");

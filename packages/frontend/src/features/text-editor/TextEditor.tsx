@@ -1,14 +1,24 @@
 import { EditorContent } from "@tiptap/react";
 import { useContext, useEffect } from "react";
-import { TextEditorContext } from "./TextEditorContext";
+import { DEFAULT_TEXT_EDITOR_LABEL, TextEditorContext, textEditorAttributes } from "./TextEditorContext";
 import { Box, styled } from "@mui/material";
+import { fr } from "@codegouvfr/react-dsfr";
 
-export const TextEditor = (props: { hasSubmitted?: boolean }) => {
-  const { hasSubmitted } = props;
+export const TextEditor = (props: {
+  hasSubmitted?: boolean;
+  /** Nom accessible de la zone de saisie (ex. « Contenu du compte-rendu »). */
+  label?: string;
+}) => {
+  const { hasSubmitted, label = DEFAULT_TEXT_EDITOR_LABEL } = props;
 
   const { editor } = useContext(TextEditorContext);
 
   const isEditorActive = !!editor;
+
+  useEffect(() => {
+    if (!editor || editor.isDestroyed) return;
+    editor.setOptions({ editorProps: { ...editor.options.editorProps, attributes: textEditorAttributes(label) } });
+  }, [editor, label]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies:
   useEffect(() => {
@@ -33,7 +43,9 @@ const StyledEditorContent = styled(EditorContent)({
     borderRadius: "0 !important",
     borderTopLeftRadius: "0.375rem", // to check
     borderTopRightRadius: "0.375rem",
-    borderWidth: "0px",
+    // repère visuel de champ de saisie, comme une zone de texte du DSFR (fine bordure + trait bas appuyé)
+    border: `1px solid ${fr.colors.decisions.border.default.grey.default}`,
+    boxShadow: `inset 0 -2px 0 0 ${fr.colors.decisions.border.plain.grey.default}`,
     height: "100%",
     minHeight: "160px",
     maxHeight: "100%",
@@ -42,8 +54,9 @@ const StyledEditorContent = styled(EditorContent)({
     backgroundColor: "white",
     overflowY: "auto",
     ":focus-visible": {
-      outlineWidth: "1px",
-      outlineStyle: "solid",
+      // focus du DSFR
+      outline: "2px solid #0a76f6",
+      outlineOffset: "2px",
     },
     "& em": {
       fontStyle: "italic",

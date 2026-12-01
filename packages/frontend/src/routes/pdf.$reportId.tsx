@@ -10,7 +10,7 @@ import { pdf } from "@react-pdf/renderer";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Editor } from "@tiptap/react";
-import { PropsWithChildren, ReactNode, useContext, useEffect, useState } from "react";
+import { PropsWithChildren, ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
 import { v4 } from "uuid";
 import { api, getErrorMessage } from "../api";
@@ -32,6 +32,7 @@ import { Alert, Button, Center } from "#components/MUIDsfr.tsx";
 import { Box, Stack, Typography } from "@mui/material";
 import { Flex } from "#components/ui/Flex.tsx";
 import { useSyncStream } from "@powersync/react";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 type Mode = "edit" | "view" | "send" | "sent";
 
@@ -42,6 +43,7 @@ export const PDF = () => {
 
   const { reportId } = Route.useParams();
   const { mode } = Route.useSearch();
+  useDocumentTitle(documentTitles[mode]);
 
   const navigate = useNavigate();
   const generatePdfMutation = useMutation({
@@ -259,8 +261,19 @@ export const PDF = () => {
   if (mode === "sent") {
     return (
       <Center flexDirection="column" width="100%" mt="24px" mb={{ xs: "48px", lg: "80px" }}>
-        <Box component="img" src={sentImage} alt="Courriel envoyé" width={{ xs: "80px", lg: "120px" }} mt="100px" />
-        <Box mt="16px" color="text-title-blue-france" textAlign="center" fontSize={{ xs: "18px", lg: "24px" }}>
+        {/* décorative : le titre ci-dessous dit déjà que le courriel est parti */}
+        <Box component="img" src={sentImage} alt="" width={{ xs: "80px", lg: "120px" }} mt="100px" />
+        <Box
+          component="h1"
+          mt="16px"
+          mb="0"
+          color="text-title-blue-france"
+          textAlign="center"
+          fontSize={{ xs: "18px", lg: "24px" }}
+          // garde l'apparence du texte d'origine (styles h1 globaux du DSFR neutralisés)
+          fontWeight="normal"
+          lineHeight="1.5rem"
+        >
           Votre compte-rendu a bien été envoyé !
         </Box>
         <Button
@@ -300,10 +313,23 @@ export const PDF = () => {
               mode={mode}
               title={
                 <Box display="flex" flexDirection="column" alignItems="flex-start" textAlign="left">
-                  <Box>
-                    <Typography fontWeight="bold">{getModeTitle(mode)}</Typography>
-                    {mode !== "send" && report?.title ? ` | ${report?.title}` : ""}
-                  </Box>
+                  {/* en mode courriels, pas de titre : « Courriels » est le libellé du champ */}
+                  {mode !== "send" ? (
+                    <Typography
+                      component="h1"
+                      // apparence inchangée : styles h1 globaux du DSFR neutralisés
+                      fontSize="inherit !important"
+                      lineHeight="inherit !important"
+                      fontWeight="normal"
+                      color="inherit"
+                      m="0 !important"
+                    >
+                      <Box component="span" display="block" fontWeight="bold">
+                        {getModeTitle(mode)}
+                      </Box>
+                      {report?.title ? ` : ${report?.title}` : ""}
+                    </Typography>
+                  ) : null}
                   {mode === "view" ? (
                     <Box>
                       <SentEmailInfos report={report} />
@@ -432,11 +458,32 @@ const getModeTitle = (mode: Mode) => {
     case "edit":
       return "Mise en page";
     case "view":
-      return "Prévisualisation";
+      return "Prévisualisation du compte-rendu";
     case "send":
       return "Courriels";
   }
 };
+
+/** Titre d'onglet selon le mode (« Patrinotes | Compte-rendu (…) »). */
+const documentTitles: Record<Mode, string> = {
+  view: "Compte-rendu (prévisualisation)",
+  edit: "Compte-rendu (modification)",
+  send: "Compte-rendu (courriels)",
+  sent: "Compte-rendu (envoyé)",
+};
+
+/** Masqué visuellement mais lu par les technologies d'assistance (équivalent de fr-sr-only). */
+const visuallyHidden = {
+  position: "absolute",
+  width: "1px",
+  height: "1px",
+  padding: 0,
+  margin: "-1px",
+  overflow: "hidden",
+  clip: "rect(0, 0, 0, 0)",
+  whiteSpace: "nowrap",
+  border: 0,
+} as const;
 
 const DownloadButton = () => {
   const navigate = useNavigate();
@@ -545,7 +592,9 @@ const EditBanner = ({
                 fontSize="16px"
               ></Box>
               <Box
-                display={{ xs: isEdit ? "none" : "block", lg: "block" }}
+                // en mode édition sur mobile, le titre (h1) est masqué visuellement mais reste lu
+                sx={isEdit ? (theme) => ({ [theme.breakpoints.down("lg")]: visuallyHidden }) : undefined}
+                display="block"
                 flexShrink="0"
                 width="100%"
                 minWidth="0"
@@ -561,6 +610,7 @@ const EditBanner = ({
             {isSend ? (
               <Box width="100%" ml={{ xs: 0, lg: "16px" }} mr="16px" mt={{ xs: "16px", lg: "24px" }} mb="16px">
                 <EmailInput
+                  label="Courriels"
                   value={recipients.split(",")}
                   nativeInputProps={{ style: { backgroundColor: "white" } }}
                   onValueChange={(value) => form.setValue("recipients", value.join(","))}
@@ -628,6 +678,7 @@ export const WithReport = ({
       htmlString={editor?.getHTML() ?? ""}
       images={{ marianne: "/marianne.png", marianneFooter: "/marianne_footer.png" }}
       pictures={report.pictures}
+      fileName={getPdfFileName(report.title)}
     />
   );
 
@@ -643,12 +694,29 @@ export const WithReport = ({
 
   return (
     <Box p="16px">
-      <TextEditor />
+      <TextEditor label="Contenu du compte-rendu" />
     </Box>
   );
 };
 
-const View = (props: ReportPDFDocumentProps) => {
+const getPdfFileName = (title?: string | null) => {
+  const slug = (title ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .toLowerCase();
+  return `compte-rendu${slug ? `-${slug}` : ""}.pdf`;
+};
+
+const formatFileSize = (bytes: number) =>
+  bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} ko`
+    : `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} Mo`;
+
+const PDF_DOWNLOAD_LINK_ID = "report-pdf-download";
+
+const View = ({ fileName, ...props }: ReportPDFDocumentProps & { fileName: string }) => {
   const query = useQuery({
     queryKey: ["report-pdf", props.htmlString, (props.pictures ?? []).map((p) => p.url)],
     queryFn: async () => {
@@ -660,6 +728,10 @@ const View = (props: ReportPDFDocumentProps) => {
     enabled: !!props.htmlString,
   });
 
+  // Lien de téléchargement : alternative accessible à l'aperçu, dont les pages sont des images (canvas).
+  const blobUrl = useMemo(() => (query.data ? URL.createObjectURL(query.data) : undefined), [query.data]);
+  useEffect(() => () => (blobUrl ? URL.revokeObjectURL(blobUrl) : undefined), [blobUrl]);
+
   if (query.isLoading)
     return (
       <Center height="100%">
@@ -669,7 +741,19 @@ const View = (props: ReportPDFDocumentProps) => {
 
   return (
     <Box px="16px">
-      <PDFViewerPaginated blob={query.data as Blob} />
+      {blobUrl && query.data ? (
+        <Box mb="16px">
+          <a id={PDF_DOWNLOAD_LINK_ID} className="fr-link fr-link--download" href={blobUrl} download={fileName}>
+            Télécharger le compte-rendu
+            <span className="fr-link__detail">PDF – {formatFileSize(query.data.size)}</span>
+          </a>
+        </Box>
+      ) : null}
+      <PDFViewerPaginated
+        blob={query.data as Blob}
+        ariaLabel="Aperçu du compte-rendu"
+        describedBy={blobUrl ? PDF_DOWNLOAD_LINK_ID : undefined}
+      />
     </Box>
   );
 };
