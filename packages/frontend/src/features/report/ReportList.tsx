@@ -175,11 +175,14 @@ const useRightQueries = <Document extends AppDocument>({
 const NoReport = () => {
   return (
     <Center flexDirection="column" mt="66px" p="16px" color="text-title-blue-france" fontSize="26px">
-      <Box lineHeight="36px">Bienvenue !</Box>
-      <Box textAlign="center" lineHeight="36px">
+      <Box component="p" m="0" fontSize="inherit" lineHeight="36px">
+        Bienvenue !
+      </Box>
+      <Box component="p" m="0" fontSize="inherit" textAlign="center" lineHeight="36px">
         Pour commencer, créez votre premier document ci-dessus.
       </Box>
-      <Box component="img" src={welcomeImage} maxWidth="100vw" px="16px" alt="Bienvenue" mt="46px" />
+      {/* illustration décorative : le texte « Bienvenue ! » est déjà présent */}
+      <Box component="img" src={welcomeImage} maxWidth="100vw" px="16px" alt="" mt="46px" />
     </Center>
   );
 };
@@ -234,7 +237,15 @@ export const ReportList = ({
           <Stack gap={{ xs: 0, lg: "126px" }} flexDirection={{ xs: "column", lg: "row" }} justifyContent="center">
             {columns.slice(0, 2).map((reports, columnIndex) => {
               return (
-                <Stack key={columnIndex} flexDirection="column" width={{ xs: "100%", lg: "400px" }}>
+                <Stack
+                  key={columnIndex}
+                  component="ul"
+                  className="fr-raw-list"
+                  m="0"
+                  p="0"
+                  flexDirection="column"
+                  width={{ xs: "100%", lg: "400px" }}
+                >
                   {reports.map((report, index) => (
                     <ReportListItem
                       onClick={onClick}
@@ -340,7 +351,15 @@ export const StateReportList = ({
         <Stack gap={{ xs: 0, lg: "126px" }} flexDirection={{ xs: "column", lg: "row" }} justifyContent="center">
           {columns.slice(0, 2).map((reports, columnIndex) => {
             return (
-              <Stack key={columnIndex} flexDirection="column" width={{ xs: "100%", lg: "400px" }}>
+              <Stack
+                key={columnIndex}
+                component="ul"
+                className="fr-raw-list"
+                m="0"
+                p="0"
+                flexDirection="column"
+                width={{ xs: "100%", lg: "400px" }}
+              >
                 {reports.map((report, index) => (
                   <StateReportListItem
                     key={report.id}

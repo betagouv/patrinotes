@@ -1,4 +1,4 @@
-import { Box, Popover, Typography } from "@mui/material";
+import { Box, BoxProps, Popover, Typography } from "@mui/material";
 import { ReportWithUser } from "./ReportList";
 import { fr } from "@codegouvfr/react-dsfr";
 import { useState, useRef } from "react";
@@ -7,7 +7,7 @@ import { uppercaseFirstLetterIf } from "../../utils";
 import { Link } from "@tanstack/react-router";
 import Button, { ButtonProps } from "@codegouvfr/react-dsfr/Button";
 import { useIsDesktop } from "../../hooks/useIsDesktop";
-import { useClickAway } from "react-use";
+import { MobileModalActions } from "#components/MobileModalActions.tsx";
 import { ReportActions } from "./ReportActions";
 import Badge from "@codegouvfr/react-dsfr/Badge";
 import { Flex } from "#components/ui/Flex.tsx";
@@ -22,8 +22,6 @@ export const ReportListItem = ({
   isLast?: boolean;
   onClick?: () => void;
 }) => {
-  const ref = useRef<HTMLButtonElement>(null);
-
   const { css } = useStyles();
 
   const whereText = report.city ? `à ${report.city}` : null;
@@ -35,67 +33,84 @@ export const ReportListItem = ({
 
   const isDraft = report.pdf === null && report.attachment_id === null;
 
+  const title = report.title ?? "Sans titre";
+
   return (
-    <Flex className="report-list-item" position="relative" flexDirection="column" width="100%">
-      <Link
-        className={css({
-          backgroundImage: "none",
-          "&:active": {
-            backgroundColor: "initial !important",
-          },
-        })}
-        onClick={onClick}
-        to={isDraft ? "/edit/$reportId" : "/pdf/$reportId"}
-        params={{ reportId: report.id }}
+    <Flex component="li" className="report-list-item" position="relative" flexDirection="column" width="100%">
+      {/* Carte « lien étendu » : le lien porte le titre, son ::after couvre toute la carte. */}
+      <Box
+        position="relative"
+        display="flex"
+        flexDirection="column"
+        mr="52px"
+        color={fr.colors.decisions.text.actionHigh.blueFrance.default}
+        fontSize="16px"
       >
-        <Box
-          component="article"
-          display="flex"
-          flexDirection="column"
-          mr="52px"
-          color={fr.colors.decisions.text.actionHigh.blueFrance.default}
-          fontSize="16px"
-        >
-          <Flex>
-            <Typography textOverflow="ellipsis" fontWeight="bold" overflow="hidden" whiteSpace="nowrap">
-              {report.title ?? "Sans titre"}
-            </Typography>
-            {report.meetDate ? (
-              <Typography ml={"5px"}>{new Date(report.meetDate).toLocaleDateString()}</Typography>
-            ) : null}
-          </Flex>
-          <Box textOverflow="ellipsis" overflow="hidden" whiteSpace="nowrap">
-            {whereText}
-          </Box>
-          <Box textOverflow="ellipsis" overflow="hidden" whiteSpace="nowrap">
-            {forText}
-          </Box>
-          <Box textOverflow="ellipsis" overflow="hidden" whiteSpace="nowrap">
-            {byText}
-          </Box>
-          <Box mt="8px">
-            <ReportBadge status={isDraft ? "draft" : "published"} />
-          </Box>
+        <Flex>
+          <Typography textOverflow="ellipsis" fontWeight="bold" overflow="hidden" whiteSpace="nowrap">
+            <Link
+              className={enlargedLinkClassName(css)}
+              onClick={onClick}
+              to={isDraft ? "/edit/$reportId" : "/pdf/$reportId"}
+              params={{ reportId: report.id }}
+            >
+              <span className="fr-sr-only">Compte-rendu : </span>
+              {title}
+            </Link>
+          </Typography>
+          {report.meetDate ? (
+            <Typography ml={"5px"}>{new Date(report.meetDate).toLocaleDateString()}</Typography>
+          ) : null}
+        </Flex>
+        {whereText ? <CardText>{whereText}</CardText> : null}
+        {forText ? <CardText>{forText}</CardText> : null}
+        <CardText>{byText}</CardText>
+        <Box mt="8px">
+          <ReportBadge status={isDraft ? "draft" : "published"} />
         </Box>
-      </Link>
+      </Box>
       <Box position="absolute" top="10px" right="10px">
-        <MenuPopoverTrigger report={report} />
+        <MenuPopoverTrigger report={report} title={title} />
       </Box>
       {isLast ? null : <Divider mt="16px" mb="8px" />}
     </Flex>
   );
 };
 
-const MenuPopoverTrigger = ({ report, ...props }: { report: ReportWithUser; onClick?: () => void }) => {
+/** Ligne de texte d'une carte de document (paragraphe tronqué sur une ligne, apparence d'origine). */
+export const CardText = ({ children, ...props }: BoxProps) => (
+  <Box component="p" m="0" textOverflow="ellipsis" overflow="hidden" whiteSpace="nowrap" {...props}>
+    {children}
+  </Box>
+);
+
+/** Lien titre d'une carte : apparence de texte, zone cliquable étendue à la carte (motif DSFR fr-enlarge-link). */
+export const enlargedLinkClassName = (css: ReturnType<typeof useStyles>["css"]) =>
+  css({
+    color: "inherit",
+    backgroundImage: "none",
+    "&:active": {
+      backgroundColor: "initial !important",
+    },
+    "&::after": {
+      content: '""',
+      position: "absolute",
+      inset: 0,
+    },
+  });
+
+const MenuPopoverTrigger = ({
+  report,
+  title,
+  ...props
+}: {
+  report: ReportWithUser;
+  title: string;
+  onClick?: () => void;
+}) => {
   const { css } = useStyles();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
-
-  // const menuProps = {
-  //   report,
-  //   onClose: (e: Event) => {
-  //     if (e.target !== ref.current) setIsOpen(false);
-  //   },
-  // };
+  const isDesktop = useIsDesktop();
 
   const onClick = (e: React.MouseEvent<HTMLButtonElement, MouseEvent>) => {
     setAnchorEl(e.currentTarget);
@@ -104,6 +119,11 @@ const MenuPopoverTrigger = ({ report, ...props }: { report: ReportWithUser; onCl
   const onClose = () => {
     setAnchorEl(null);
   };
+
+  const isOpen = Boolean(anchorEl);
+  const popoverId = `${report.id}-actions`;
+  const mobileId = `${report.id}-actions-mobile`;
+  const label = `Actions pour le compte-rendu « ${title} »`;
 
   return (
     <>
@@ -119,18 +139,20 @@ const MenuPopoverTrigger = ({ report, ...props }: { report: ReportWithUser; onCl
           backgroundColor: "#ECECFE",
           boxShadow: "none",
         })}
-        aria-describedby={report.id}
+        aria-label={label}
+        aria-expanded={isOpen}
+        aria-controls={isOpen ? (isDesktop ? popoverId : mobileId) : undefined}
         onClick={onClick}
         iconId="ri-more-fill"
-        title="Actions"
+        title={label}
         size="small"
         priority="secondary"
         type="button"
         {...props}
       />
       <Popover
-        id={report.id}
-        open={Boolean(anchorEl)}
+        id={popoverId}
+        open={isOpen}
         sx={{
           display: { xs: "none", lg: "block" },
         }}
@@ -141,36 +163,14 @@ const MenuPopoverTrigger = ({ report, ...props }: { report: ReportWithUser; onCl
       >
         <ReportActions report={report} />
       </Popover>
-      {anchorEl ? <MenuMobileModalContent onClose={onClose} report={report} /> : null}
+      {isOpen ? (
+        <MobileModalActions id={mobileId} label={label} onClose={onClose}>
+          <ReportActions report={report} />
+        </MobileModalActions>
+      ) : null}
     </>
   );
 };
-
-const MenuMobileModalContent = ({ onClose, report }: MenuProps) => {
-  const isDesktop = useIsDesktop();
-  const ref = useRef<HTMLDivElement>(null);
-
-  useClickAway(ref, (e) => !isDesktop && onClose(e));
-
-  return (
-    <Box
-      bgcolor="rgba(0,0,0,.8)"
-      display={{ xs: "block", lg: "none" }}
-      zIndex="modal"
-      position="fixed"
-      top="0"
-      left="0"
-      right="0"
-      bottom="0"
-    >
-      <Box ref={ref} bgcolor="white" position="absolute" left="0" right="0" bottom="0">
-        <ReportActions report={report} />
-      </Box>
-    </Box>
-  );
-};
-
-type MenuProps = { onClose: (e: Event) => void; report: ReportWithUser };
 
 type ReportStatus = "draft" | "published";
 const ReportBadge = ({ status }: { status: ReportStatus }) => {
@@ -185,6 +185,8 @@ const ReportBadge = ({ status }: { status: ReportStatus }) => {
       }}
     >
       <Typography
+        component="span"
+        aria-hidden="true"
         className={icons[status]}
         sx={{
           "::before": {
@@ -195,7 +197,7 @@ const ReportBadge = ({ status }: { status: ReportStatus }) => {
           },
         }}
       />
-      <Typography ml="4px" fontSize="12px" fontWeight="bold">
+      <Typography component="span" ml="4px" fontSize="12px" fontWeight="bold">
         {status === "draft" ? "Brouillon" : "Envoyé"}
       </Typography>
     </Badge>

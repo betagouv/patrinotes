@@ -96,7 +96,11 @@ const SearchResults = ({ search }: { search: string }) => {
 
   const results = query.data ?? [];
   if (results.length === 0) {
-    return <Center mt="100px">Aucun résultat trouvé</Center>;
+    return (
+      <Center mt="100px">
+        <Typography>Aucun résultat trouvé</Typography>
+      </Center>
+    );
   }
 
   const Item = ({ report }: any) =>
@@ -110,20 +114,28 @@ const SearchResults = ({ search }: { search: string }) => {
   return (
     <Center width="100%">
       <Stack flexDirection={{ xs: "column", lg: "row" }} width={{ xs: "100%", lg: "unset" }} mt="24px">
-        <Typography variant="h6" mb="16px">
+        <Typography variant="h6" component="h2" mb="16px">
           Mes documents :
         </Typography>
         {myReports.length > 0 ? (
-          myReports.map((report) => <Item key={report.id} report={report} />)
+          <ResultList>
+            {myReports.map((report) => (
+              <Item key={report.id} report={report} />
+            ))}
+          </ResultList>
         ) : (
           <Typography>Aucun résultat trouvé</Typography>
         )}
 
-        <Typography variant="h6" mb="16px" mt={{ xs: "32px", lg: "32px" }}>
+        <Typography variant="h6" component="h2" mb="16px" mt={{ xs: "32px", lg: "32px" }}>
           Documents de mon service :
         </Typography>
         {otherReports.length > 0 ? (
-          otherReports.map((report) => <Item key={report.id} report={report} />)
+          <ResultList>
+            {otherReports.map((report) => (
+              <Item key={report.id} report={report} />
+            ))}
+          </ResultList>
         ) : (
           <Typography>Aucun résultat trouvé</Typography>
         )}
@@ -131,6 +143,13 @@ const SearchResults = ({ search }: { search: string }) => {
     </Center>
   );
 };
+
+/** Liste des cartes de résultats (chaque carte est un li). */
+const ResultList = ({ children }: { children: React.ReactNode }) => (
+  <Stack component="ul" className="fr-raw-list" m="0" p="0" flexDirection="column">
+    {children}
+  </Stack>
+);
 
 const storedDocument = localStorage.getItem("patrinotes/home-document") as "compte-rendus" | "constats" | null;
 const storedScope = localStorage.getItem("patrinotes/home-scope") as "service" | "my" | null;

@@ -1,4 +1,3 @@
-import Button, { ButtonProps } from "@codegouvfr/react-dsfr/Button";
 import { forwardRef, useState } from "react";
 import { useUser } from "../../contexts/AuthContext";
 import { useMutation } from "@tanstack/react-query";
@@ -6,24 +5,19 @@ import { downloadFile } from "../../utils";
 import { v4 } from "uuid";
 import { omit } from "pastable";
 import { ReportWithUser } from "./ReportList";
-import { useNavigate } from "@tanstack/react-router";
+import { linkOptions } from "@tanstack/react-router";
 import { api } from "../../api";
 import { useCanEditReport } from "../../hooks/useCanEditReport";
 import { db } from "../../db/db";
 import { getPDFInMailName } from "@patrinotes/pdf";
-import { Flex } from "#components/ui/Flex.tsx";
-import { Divider } from "#components/ui/Divider.tsx";
-import { styled } from "@mui/material";
 import { fr } from "@codegouvfr/react-dsfr";
 import { ConfirmationModal } from "#components/ui/ConfirmationModal.tsx";
-import { getDownloadLabel } from "../state-report/StateReportActions";
+import { ActionList, getDownloadLabel, ReportAction } from "../state-report/StateReportActions";
 
-export const ReportActions = forwardRef<HTMLDivElement, { report: ReportWithUser }>(({ report }, ref) => {
+export const ReportActions = forwardRef<HTMLUListElement, { report: ReportWithUser }>(({ report }, ref) => {
   const user = useUser()!;
 
   const canEdit = useCanEditReport(report);
-
-  const navigate = useNavigate();
 
   const downloadPdfMutation = useMutation({
     mutationFn: async () => {
@@ -66,28 +60,26 @@ export const ReportActions = forwardRef<HTMLDivElement, { report: ReportWithUser
   const canDownload = report.pdf !== null || report.attachment_id !== null;
   const downloadLabel = getDownloadLabel(report.pdf_size ?? null);
   return (
-    <Flex ref={ref} bgcolor="#ECECFE" gap="0" flexDirection="column">
+    <ActionList ref={ref}>
       {canEdit ? (
-        <>
+        <li>
           <ReportAction
             iconId="ri-pencil-line"
             label="Éditer"
-            onClick={() => navigate({ to: "/edit/$reportId", params: { reportId: report.id } })}
+            linkProps={linkOptions({ to: "/edit/$reportId", params: { reportId: report.id } })}
           />
-          <Divider height="1px" color="#DDD" />
-        </>
+        </li>
       ) : null}
       {canDownload ? (
-        <>
+        <li>
           <ReportAction iconId="ri-download-line" label={downloadLabel} onClick={() => downloadPdfMutation.mutate()} />
-          <Divider height="1px" color="#DDD" />
-        </>
+        </li>
       ) : null}
-      <ReportAction iconId="ri-file-add-line" label="Dupliquer" onClick={() => duplicateMutation.mutate()} />
+      <li>
+        <ReportAction iconId="ri-file-add-line" label="Dupliquer" onClick={() => duplicateMutation.mutate()} />
+      </li>
       {canEdit ? (
-        <>
-          <Divider height="1px" color="#DDD" />
-
+        <li>
           {isDeleteWarningOpen ? (
             <ConfirmationModal
               title="Supprimer le document"
@@ -109,9 +101,9 @@ export const ReportActions = forwardRef<HTMLDivElement, { report: ReportWithUser
             label="Supprimer"
             onClick={() => setIsDeleteWarningOpen(true)}
           />
-        </>
+        </li>
       ) : null}
-    </Flex>
+    </ActionList>
   );
 });
 
@@ -123,34 +115,6 @@ const getReportToDeleteTitle = (report: ReportWithUser) => {
     </>
   );
 };
-
-const ReportAction = ({
-  iconId,
-  label,
-  onClick,
-  color,
-}: {
-  iconId: ButtonProps["iconId"];
-  label: string;
-  onClick: () => void;
-  color?: string;
-}) => {
-  return (
-    <ReportActionButton iconId={iconId as any} onClick={onClick} priority="tertiary no outline" sx={{ color }}>
-      {label}
-    </ReportActionButton>
-  );
-};
-
-const ReportActionButton = styled(Button)(({ theme }) => ({
-  width: "100%",
-  [theme.breakpoints.down("lg")]: {
-    height: "56px",
-  },
-  ":focus-visible": {
-    backgroundColor: fr.colors.decisions.background.contrast.grey.default,
-  },
-}));
 
 const useDeleteMutation = () =>
   useMutation({

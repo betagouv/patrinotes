@@ -6,7 +6,7 @@ import { downloadFile } from "../../utils";
 import { v4 } from "uuid";
 import { omit } from "pastable";
 import { ReportWithUser, StateReportWithUser } from "../report/ReportList";
-import { useNavigate } from "@tanstack/react-router";
+import { linkOptions } from "@tanstack/react-router";
 import { api } from "../../api";
 import { useCanEditReport } from "../../hooks/useCanEditReport";
 import { db } from "../../db/db";
@@ -23,10 +23,8 @@ import { emptyStateReport } from "./StateReportForm";
 import { format } from "date-fns";
 import { getStateReportMailName } from "@patrinotes/pdf/constat";
 
-export const StateReportActions = forwardRef<HTMLDivElement, { report: StateReportWithUser }>(({ report }, ref) => {
+export const StateReportActions = forwardRef<HTMLUListElement, { report: StateReportWithUser }>(({ report }, ref) => {
   const user = useUser()!;
-
-  const navigate = useNavigate();
 
   const hasAccess = report.created_by === user.id;
   const isDraft = !report.attachment_id;
@@ -99,38 +97,35 @@ export const StateReportActions = forwardRef<HTMLDivElement, { report: StateRepo
   const downloadLabel = getDownloadLabel(report.pdf_size ?? null);
 
   return (
-    <Flex ref={ref} bgcolor="#ECECFE" gap="0" flexDirection="column">
+    <ActionList ref={ref}>
       {isDraft ? (
-        <>
+        <li>
           <ReportAction
             iconId="ri-edit-line"
             label="Éditer"
-            onClick={() =>
-              navigate({
-                to: "/constat/$constatId",
-                params: { constatId: report.id },
-                search: { mode: "view", step: report.reference_pop ? "constat-general" : "informations" },
-              })
-            }
+            linkProps={linkOptions({
+              to: "/constat/$constatId",
+              params: { constatId: report.id },
+              search: { mode: "view", step: report.reference_pop ? "constat-general" : "informations" },
+            })}
           />
-          <Divider height="1px" color="#DDD" />
-        </>
+        </li>
       ) : (
-        <>
+        <li>
           <ReportAction label={downloadLabel} onClick={() => downloadPdfMutation.mutate()} iconId="ri-download-line" />
-          <Divider height="1px" color="#DDD" />
-        </>
+        </li>
       )}
 
-      <ReportAction
-        iconId="ri-file-add-line"
-        label="Dupliquer"
-        onClick={() => duplicateMutation.mutate(undefined, { onError: (e) => console.error(e) })}
-      />
+      <li>
+        <ReportAction
+          iconId="ri-file-add-line"
+          label="Dupliquer"
+          onClick={() => duplicateMutation.mutate(undefined, { onError: (e) => console.error(e) })}
+        />
+      </li>
 
       {hasAccess ? (
-        <>
-          <Divider height="1px" color="#DDD" />
+        <li>
           {isDeleteWarningOpen ? (
             <ConfirmationModal
               title="Supprimer le document"
@@ -155,25 +150,51 @@ export const StateReportActions = forwardRef<HTMLDivElement, { report: StateRepo
             iconId="ri-delete-bin-2-line"
             color={fr.colors.decisions.text.actionHigh.redMarianne.default}
           />
-        </>
+        </li>
       ) : null}
-    </Flex>
+    </ActionList>
   );
 });
+
+/**
+ * Liste des actions d'un menu « … » (ul/li). Les séparateurs entre les actions sont des bordures CSS
+ * (pas d'élément entre les li), même rendu que les anciens Divider (1px #DDD).
+ */
+export const ActionList = forwardRef<HTMLUListElement, { children: ReactNode }>(({ children }, ref) => (
+  <Box
+    ref={ref}
+    component="ul"
+    className="fr-raw-list"
+    bgcolor="#ECECFE"
+    display="flex"
+    flexDirection="column"
+    gap="0"
+    m="0"
+    p="0"
+    sx={{ "& > li": { p: 0 }, "& > li + li": { borderTop: "1px solid #DDD" } }}
+  >
+    {children}
+  </Box>
+));
 
 export const ReportAction = ({
   iconId,
   label,
   onClick,
+  linkProps,
   color,
 }: {
   iconId: ButtonProps["iconId"];
   label: string;
-  onClick: () => void;
   color?: string;
-}) => {
+} & (
+  | { onClick: () => void; linkProps?: undefined }
+  /** action qui navigue : rendue comme un lien (même apparence) */
+  | { linkProps: ReturnType<typeof linkOptions>; onClick?: undefined }
+)) => {
+  const actionProps = (linkProps ? { linkProps } : { onClick }) as any;
   return (
-    <ReportActionButton iconId={iconId as any} onClick={onClick} priority="tertiary no outline" sx={{ color }}>
+    <ReportActionButton iconId={iconId as any} {...actionProps} priority="tertiary no outline" sx={{ color }}>
       {label}
     </ReportActionButton>
   );

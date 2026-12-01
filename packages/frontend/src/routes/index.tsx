@@ -87,31 +87,47 @@ const Index = () => {
     <Flex flexDirection="column" color="text-label-grey">
       <SimpleBanner pb={{ xs: "40px", lg: "72px" }} alignItems="flex-start">
         <Flex width={{ xs: "100%", lg: "926px" }} flexDirection="column" mt={{ xs: "32px", lg: "56px" }}>
-          <Typography fontSize="20px" color={fr.colors.decisions.text.label.grey.default} px={{ lg: 0, xs: "16px" }}>
+          <Typography
+            component="h1"
+            variant="body1"
+            fontSize="20px"
+            color={fr.colors.decisions.text.label.grey.default}
+            px={{ lg: 0, xs: "16px" }}
+          >
             Que souhaitez-vous faire ?
           </Typography>
 
           <Flex alignItems="center" width="100%" flexDirection={{ xs: "column", lg: "row" }} mt="32px">
             <Flex width={{ xs: "100%", lg: "588px" }} flexDirection="column" px={{ lg: 0, xs: "16px" }}>
               <HomeMonumentSearch />
-              <Tile
-                sx={{ h3: { margin: "0 !important", fontSize: "18px !important" }, mt: "16px" }}
-                small
-                title="Créer un constat d'état"
-                buttonProps={{
-                  onClick: () => createStateReportMutation.mutate(),
-                }}
-                noIcon
-              />
-              <Tile
-                sx={{ h3: { margin: "0 !important", fontSize: "18px !important" }, mt: "16px" }}
-                small
-                title="Créer un compte-rendu"
-                buttonProps={{
-                  onClick: () => createReportMutation.mutate(),
-                }}
-                noIcon
-              />
+              {/* Les tuiles créent un document (écriture en base) puis naviguent vers lui : ce sont des actions,
+                  donc des boutons (pas d'URL à l'avance), regroupés dans une liste. */}
+              <Box component="ul" className="fr-raw-list" m="0" p="0">
+                <Box component="li" p="0" mt="16px">
+                  <Tile
+                    sx={{ h2: { margin: "0 !important", fontSize: "18px !important" } }}
+                    small
+                    titleAs="h2"
+                    title="Créer un constat d'état"
+                    buttonProps={{
+                      onClick: () => createStateReportMutation.mutate(),
+                    }}
+                    noIcon
+                  />
+                </Box>
+                <Box component="li" p="0" mt="16px">
+                  <Tile
+                    sx={{ h2: { margin: "0 !important", fontSize: "18px !important" } }}
+                    small
+                    titleAs="h2"
+                    title="Créer un compte-rendu"
+                    buttonProps={{
+                      onClick: () => createReportMutation.mutate(),
+                    }}
+                    noIcon
+                  />
+                </Box>
+              </Box>
             </Flex>
             <Box ml={{ xs: "0", lg: "80px" }} mt={{ xs: "32px", lg: "-32px" }} maxHeight="200px">
               <HomeImageSvg />
@@ -162,6 +178,7 @@ const MainContentTabs = () => {
   return (
     <Flex flex="1" flexDirection="column" pb={{ xs: "16px", lg: "0" }} width="100%">
       <Tabs
+        label="Documents"
         control={[scope, (value) => searchStore.send({ type: "setScope", scope: value as "my" | "service" })]}
         options={options}
       />

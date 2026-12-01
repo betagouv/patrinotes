@@ -85,7 +85,7 @@ export const SearchResults = ({ search, hideEmpty }: { search: string; hideEmpty
       <Stack flexDirection={{ xs: "column", lg: "row" }} width={{ xs: "100%", lg: "unset" }} mt="24px">
         {myReports.length ? (
           <Stack>
-            <Box mb="16px" fontSize="20px" fontWeight="bold">
+            <Box component="h2" m="0" mb="16px" fontSize="20px" fontWeight="bold" lineHeight="1.5rem" color="inherit">
               Mes compte-rendus :
             </Box>
             <ReportList hidePagination hideEmpty={hideEmpty} reports={myReports ?? []} />
@@ -94,7 +94,7 @@ export const SearchResults = ({ search, hideEmpty }: { search: string; hideEmpty
         <Stack>
           {otherReports.length ? (
             <>
-              <Box mb="16px" fontSize="20px" fontWeight="bold">
+              <Box component="h2" m="0" mb="16px" fontSize="20px" fontWeight="bold" lineHeight="1.5rem" color="inherit">
                 Compte-rendus UDAP :
               </Box>
               <ReportList hidePagination hideEmpty={hideEmpty} reports={otherReports ?? []} />
@@ -112,7 +112,7 @@ const NoResults = () => {
       <Box component="span" fontSize="16px" fontWeight="bold">
         Aucun résultat
       </Box>
-      <Box component="img" src={noResultsImage} alt="Aucun résultat" />
+      <Box component="img" src={noResultsImage} alt="" />
     </Center>
   );
 };
