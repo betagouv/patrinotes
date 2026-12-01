@@ -8,6 +8,7 @@ import { Pagination } from "./components/Pagination";
 import { ImagesTable } from "./components/images";
 import React from "react";
 import { transformHeaderText } from "./stateReport";
+import { getReportPdfMetadata, type PdfMetadataOverrides } from "./pdfMetadata";
 
 export const getPDFInMailName = (report: Omit<Report, "disabled">) => {
   const { city, applicantName, meetDate } = report;
@@ -20,9 +21,9 @@ export const getPDFInMailName = (report: Omit<Report, "disabled">) => {
   return name;
 };
 
-export const ReportPDFDocument = ({ service, htmlString, images, pictures }: ReportPDFDocumentProps) => {
+export const ReportPDFDocument = ({ service, htmlString, images, pictures, metadata }: ReportPDFDocumentProps) => {
   return (
-    <Document onRender={console.log}>
+    <Document onRender={console.log} {...getReportPdfMetadata(htmlString, service, metadata)}>
       <Page
         size="A4"
         style={{
@@ -252,6 +253,8 @@ export type ReportPDFDocumentProps = {
   service: Service;
   images: Images;
   pictures?: PdfImage[];
+  /** Titre/auteur/sujet du PDF ; déduits du HTML s'ils sont absents. */
+  metadata?: PdfMetadataOverrides;
 };
 
 type Images = {

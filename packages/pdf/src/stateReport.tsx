@@ -36,10 +36,11 @@ import { ConstatGeneral } from "./state-report/state-report.general";
 import { ConstatDetaille } from "./state-report/state-report.details";
 import { PreconisationsGenerales } from "./state-report/state-report.preconisations";
 import { Alerts } from "./state-report/state-report.alerts";
+import { getStateReportPdfMetadata, type PdfMetadataOverrides } from "./pdfMetadata";
 
-export const StateReportPDFDocument = ({ service, htmlString, images }: StateReportPDFDocumentProps) => {
+export const StateReportPDFDocument = ({ service, htmlString, images, metadata }: StateReportPDFDocumentProps) => {
   return (
-    <Document onRender={console.log}>
+    <Document onRender={console.log} {...getStateReportPdfMetadata(htmlString, service, metadata)}>
       <Page
         size="A4"
         style={{
@@ -525,6 +526,8 @@ export type StateReportPDFDocumentProps = {
   service: Service;
   images: Images;
   attachmentsUrlMap?: Record<string, string>;
+  /** Titre/auteur/sujet du PDF ; déduits du HTML s'ils sont absents. */
+  metadata?: PdfMetadataOverrides;
 };
 
 export type PdfImage = {

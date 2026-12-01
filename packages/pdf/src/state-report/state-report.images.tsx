@@ -1,11 +1,22 @@
 import { ImagesTable } from "../components/images";
 import { type StateReportWithUserAndAttachments } from "../utils";
 import React from "react";
+import { formatCoordinates } from "../pdfMetadata";
 
 export const PlanSituation = ({ stateReport }: { stateReport: StateReportWithUserAndAttachments }) => {
   const attachment = stateReport.attachments.find((att) => att.type === "plan_situation");
 
   if (!attachment) return null;
+
+  // accessibilité : alternative textuelle à la carte (adresse et coordonnées GPS)
+  const address = [stateReport.adresse, stateReport.code_postal, stateReport.commune].filter(Boolean).join(" ");
+  const coordinates = formatCoordinates(stateReport.coordonnees);
+  const location = [
+    address ? `adresse ${address}` : null,
+    coordinates ? `coordonnées GPS ${coordinates} (WGS 84)` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
@@ -23,6 +34,11 @@ export const PlanSituation = ({ stateReport }: { stateReport: StateReportWithUse
           },
         ]}
       />
+      {location ? (
+        <div style={{ fontSize: "8pt", color: "#595959", marginTop: "-8px" }}>
+          Localisation de l'édifice : {location}.
+        </div>
+      ) : null}
     </div>
   );
 };

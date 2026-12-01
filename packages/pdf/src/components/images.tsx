@@ -86,7 +86,8 @@ const ImageCell = ({ image, width, height }: { image: Image; width: number; heig
           style={{
             textAlign: "left",
             fontSize: "8pt",
-            color: "gray",
+            // #595959 instead of "gray" (#808080, 3.9:1): captions reach the 4.5:1 contrast ratio (RGAA 3.2).
+            color: "#595959",
             lineHeight: 1.4,
             marginTop: "2px",
             width: `${width}px`,
