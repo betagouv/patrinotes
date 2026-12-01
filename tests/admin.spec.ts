@@ -325,7 +325,7 @@ test.describe("Admin whitelist", () => {
 
         if (scenario.tab) {
           // exact: the "Liste d'utilisateurs autorisés" tab also contains "utilisateurs"
-          await page.getByRole("button", { name: scenario.tab, exact: true }).click();
+          await page.getByRole("tab", { name: scenario.tab, exact: true }).click();
         }
 
         // Page 1 should have exactly 20 rows

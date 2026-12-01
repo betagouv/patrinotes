@@ -14,16 +14,22 @@ export const PDFViewerPaginated = ({
   blob,
   url,
   ariaLabel,
+  describedBy,
 }: {
   blob?: Blob;
   url?: string;
   /** Accessible name for the focusable document region (keyboard "tab anchor"). */
   ariaLabel?: string;
+  /**
+   * Id of the element giving the accessible alternative (the download link of the PDF): the rendered
+   * pages are canvases, unreadable by assistive technologies, so the region points to it (RGAA 1.x / 13.3).
+   */
+  describedBy?: string;
 }) => {
   const blobUrl = useMemo(() => (blob ? URL.createObjectURL(blob) : undefined), [blob]);
   const resolvedUrl = blobUrl ?? url;
   if (!resolvedUrl) return null;
-  return <PDFCanvasViewer url={resolvedUrl} ariaLabel={ariaLabel} />;
+  return <PDFCanvasViewer url={resolvedUrl} ariaLabel={ariaLabel} describedBy={describedBy} />;
 };
 
 type PdfDocument =
@@ -31,7 +37,15 @@ type PdfDocument =
     ? never
     : Awaited<ReturnType<typeof pdfjsLib.getDocument>["promise"]>;
 
-const PDFCanvasViewer = ({ url, ariaLabel }: { url: string; ariaLabel?: string }) => {
+const PDFCanvasViewer = ({
+  url,
+  ariaLabel,
+  describedBy,
+}: {
+  url: string;
+  ariaLabel?: string;
+  describedBy?: string;
+}) => {
   const [pdfDoc, setPdfDoc] = useState<PdfDocument | null>(null);
   const [numPages, setNumPages] = useState(0);
   const [pageHeight, setPageHeight] = useState(0);
@@ -88,6 +102,7 @@ const PDFCanvasViewer = ({ url, ariaLabel }: { url: string; ariaLabel?: string }
       tabIndex={0}
       role="document"
       aria-label={ariaLabel ?? "Document PDF"}
+      aria-describedby={describedBy}
       sx={{
         scrollMarginTop: "96px",
         "&:focus-visible": {
@@ -178,6 +193,7 @@ const PDFPage = ({
           data-test-id={"pdf-canvas-" + pageNumber}
           ref={canvasRef}
           component="canvas"
+          aria-hidden="true"
           width={{ xs: "100%", lg: `${pageWidth}px` }}
           display="block"
         />
