@@ -162,7 +162,7 @@ test.describe("Constat d'état sur un MH complexe", () => {
     await dialog.getByRole("button", { name: "Créer un constat" }).click();
     await dialog.waitFor({ state: "hidden" });
 
-    await expect(page.getByRole("heading", { name: "Château complexe de Test", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Constat d'état : Château complexe de Test", exact: true })).toBeVisible();
 
     const id = getConstatId(page);
     await expect
@@ -371,7 +371,7 @@ test.describe("Constat d'état sur un MH complexe", () => {
     await ensureLoggedIn(page, { signupFirst: false });
 
     await startConstatFromFiche(page, "Château de Test", /^Château de Test/);
-    await expect(page.getByRole("heading", { name: "Château de Test", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Constat d'état : Château de Test", exact: true })).toBeVisible();
     const id = getConstatId(page);
 
     await fillContexteVisite(page);
@@ -405,7 +405,7 @@ test.describe("Constat d'état sur un MH complexe", () => {
     await ensureLoggedIn(page, { signupFirst: false });
 
     await startConstatFromFiche(page, "Château de Test", /^Château de Test/);
-    await expect(page.getByRole("heading", { name: "Château de Test", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Constat d'état : Château de Test", exact: true })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByText("Changer de monument ou d’UP", { exact: true })).toBeVisible();
   });

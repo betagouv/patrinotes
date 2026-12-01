@@ -94,7 +94,7 @@ export const MonumentUpInfos = () => {
 };
 
 const SectionTitle = ({ children, mt }: { children: React.ReactNode; mt?: string }) => (
-  <Typography component="h4" fontSize="22px" fontWeight="bold" mt={mt} mb="0 !important">
+  <Typography component="h3" fontSize="22px" fontWeight="bold" mt={mt} mb="0 !important">
     {children}
   </Typography>
 );

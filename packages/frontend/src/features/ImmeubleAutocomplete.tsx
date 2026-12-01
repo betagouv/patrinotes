@@ -322,7 +322,8 @@ export const ImmeubleAutocomplete = () => {
             </Box>
           </Dialog>
         ) : null}
-        <Typography fontSize="20px" component="h2" fontWeight="bold">
+        {/* le titre du monument est repris dans le h1 de la page (« Constat d'état : … ») : simple texte ici */}
+        <Typography fontSize="20px" component="p" fontWeight="bold" color={fr.colors.decisions.text.title.grey.default}>
           {[titreEdifice, upIntitule].filter(Boolean).join(" | ")}
         </Typography>
         <Box mt="8px">

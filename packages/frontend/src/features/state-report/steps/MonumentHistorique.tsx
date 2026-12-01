@@ -1,4 +1,5 @@
 import { Flex } from "#components/ui/Flex.tsx";
+import { StepTitle } from "./StepTitle";
 import { Box, BoxProps, LinkBaseProps, LinkProps, Stack, styled, Typography } from "@mui/material";
 import { StateReportFormType, useIsStateReportDisabled, useStateReportFormContext } from "../utils";
 import { UseFormRegisterReturn, useWatch } from "react-hook-form";
@@ -67,21 +68,7 @@ export const MonumentHistorique = () => {
         width="100%"
         flex="1"
       >
-        <Typography
-          display={{
-            xs: "none",
-            lg: "block",
-          }}
-          fontSize="16px !important"
-          variant="h3"
-          fontWeight="500"
-          pt="0 !important"
-          component="h3"
-          mb="24px"
-          color={fr.colors.decisions.text.actionHigh.blueFrance.default}
-        >
-          Informations
-        </Typography>
+        <StepTitle mb="24px">Informations</StepTitle>
         {referencePop && !isCustom ? (
           <Box mb={{ xs: "8px", lg: "16px" }}>
             <Link
@@ -398,7 +385,9 @@ const PreviousConstatsList = ({ constats }: { constats: PreviousConstatRow[] }) 
 const MonumentObjetsEdition = () => {
   return (
     <Stack>
-      <Typography fontWeight="bold">Objets mobiliers conservés</Typography>
+      <Typography component="h3" color="inherit" fontWeight="bold">
+        Objets mobiliers conservés
+      </Typography>
       <Typography>
         Vous ne pouvez pas modifier ces informations. Toutefois, vous pouvez{" "}
         <a className="fr-link">signaler une alerte</a> si vous remarquez l’absence ou une détérioration d’un objet
@@ -451,7 +440,7 @@ const MonumentObjets = () => {
 
   return (
     <>
-      <Typography variant="subtitle1" fontWeight="bold" mb="8px">
+      <Typography component="h3" color="inherit" variant="subtitle1" fontWeight="bold" mb="8px">
         Objets mobiliers conservés
       </Typography>
       <Typography mb="16px" color={fr.colors.decisions.text.mention.grey.default}>

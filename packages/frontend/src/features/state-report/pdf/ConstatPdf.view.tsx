@@ -1,6 +1,6 @@
-import { StateReportPDFDocument } from "@patrinotes/pdf/constat";
+import { getGroupedStateReportMailName, StateReportPDFDocument } from "@patrinotes/pdf/constat";
 import { BlobProvider } from "@react-pdf/renderer";
-import { JSX, useEffect, useMemo } from "react";
+import { JSX, useEffect, useId, useMemo } from "react";
 import { useUser } from "../../../contexts/AuthContext";
 import { useHtmlString } from "./ConstatPdf.hook";
 import { Alert, Center } from "#components/MUIDsfr.tsx";
@@ -10,10 +10,13 @@ import { Spinner } from "#components/Spinner.tsx";
 import { useSendConstatFormContext } from "./ConstatPdfContext";
 import { AlertsReminder } from "./AlertsReminder";
 import { Box } from "@mui/material";
+import { api } from "../../../api";
+import { formatSize } from "../StateReportActions";
 
 export const ViewConstatPdf = ({ step }: { step: "view" | "send" | "sent" }) => {
   const htmlString = useHtmlString();
   const user = useUser()!;
+  const downloadLinkId = useId();
   const document = useMemo(
     () => (
       <StateReportPDFDocument
@@ -45,7 +48,16 @@ export const ViewConstatPdf = ({ step }: { step: "view" | "send" | "sent" }) => 
               }
               return (
                 <BlobSync blob={blob!}>
-                  <PDFViewerPaginated blob={blob!} ariaLabel="Prévisualisation du constat" />
+                  <>
+                    {/* Alternative accessible à la prévisualisation (pages rendues en canvas, illisibles par les
+                        technologies d'assistance) : le PDF lui-même, téléchargeable. */}
+                    <PdfDownloadLink id={downloadLinkId} blob={blob} />
+                    <PDFViewerPaginated
+                      blob={blob!}
+                      ariaLabel="Prévisualisation du constat"
+                      describedBy={downloadLinkId}
+                    />
+                  </>
                 </BlobSync>
               );
             }}
@@ -73,6 +85,40 @@ const PlanSituationOfflineAlert = () => {
             : "Le plan de situation n'a pas pu être généré : le service cartographique de l'IGN n'a pas répondu à temps. Rouvrez ce constat dans quelques instants pour l'inclure au PDF."
         }
       />
+    </Box>
+  );
+};
+
+/** Lien de téléchargement du PDF généré (blob) : il sert d'alternative à la prévisualisation. */
+const PdfDownloadLink = ({ id, blob }: { id: string; blob: Blob | null }) => {
+  const form = useSendConstatFormContext();
+  const rapportParts = useWatch({ control: form.control, name: "rapportParts" }) ?? [];
+  const stateReportId = useWatch({ control: form.control, name: "stateReport.id" });
+  // the blob is null while react-pdf (re)generates the document
+  const url = useMemo(() => (blob ? URL.createObjectURL(blob) : null), [blob]);
+  useEffect(() => () => (url ? URL.revokeObjectURL(url) : undefined), [url]);
+
+  if (!blob || !url) return null;
+
+  const isRapport = rapportParts.length > 1;
+
+  return (
+    <Box display="flex" justifyContent="flex-end" mb="8px">
+      <a
+        id={id}
+        className="fr-link fr-link--download"
+        href={url}
+        download={getGroupedStateReportMailName(rapportParts)}
+        onClick={() => {
+          if (!stateReportId) return;
+          api
+            .post("/api/pdf/state-report/log-download", { body: { stateReportId } } as any)
+            .catch((e) => console.error(e));
+        }}
+      >
+        {isRapport ? "Télécharger le rapport" : "Télécharger le constat"}
+        <span className="fr-link__detail">PDF – {formatSize(blob.size)}</span>
+      </a>
     </Box>
   );
 };

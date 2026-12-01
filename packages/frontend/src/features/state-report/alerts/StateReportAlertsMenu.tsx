@@ -31,7 +31,11 @@ import {
 } from "@patrinotes/pdf/utils";
 import { useDebounce } from "react-use";
 import { getDiff } from "#components/SyncForm.tsx";
-import { useAlertErrors, useSelectedAlertSection } from "../side-menu/StateReportSideMenu.store";
+import {
+  stateReportMenuTitleId,
+  useAlertErrors,
+  useSelectedAlertSection,
+} from "../side-menu/StateReportSideMenu.store";
 import { chunk, omit, pick } from "pastable";
 import { useIsDesktop } from "../../../hooks/useIsDesktop";
 import { Flex } from "#components/ui/Flex.tsx";
@@ -52,7 +56,7 @@ export const StateReportAlertsMenu = ({ onClose }: StateReportAlertModalContentP
     <Stack px={{ xs: "16px", lg: 0 }}>
       {!selectedSection ? (
         <>
-          <MenuTitle hideDivider onClose={onClose}>
+          <MenuTitle hideDivider onClose={onClose} titleAs="h2" titleId={stateReportMenuTitleId}>
             Alertes MH
           </MenuTitle>
           <Typography mb="24px">

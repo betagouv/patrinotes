@@ -58,6 +58,13 @@ import { IconLink } from "#components/ui/IconLink.tsx";
 import { LinkButton } from "#components/ui/LinkButton.tsx";
 import { formatSize, ReportAction } from "../features/state-report/StateReportActions";
 import { Divider } from "#components/ui/Divider.tsx";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
+
+const documentTitles: Record<PageMode, string> = {
+  view: "Constat d'état (prévisualisation)",
+  send: "Constat d'état (courriels)",
+  sent: "Constat d'état (envoyé)",
+};
 
 export const Route = createFileRoute("/constat_/$constatId/pdf")({
   component: RouteComponent,
@@ -326,6 +333,7 @@ type PageMode = "view" | "send" | "sent";
 
 const BannerAndContent = ({ mode }: { mode: PageMode }) => {
   const { bannerProps } = contentMap[mode];
+  useDocumentTitle(documentTitles[mode]);
 
   return (
     <>
@@ -675,21 +683,34 @@ const SendBannerContent = () => {
         width="100%"
         maxWidth="944px"
         flexDirection={{ xs: "column", lg: "column" }}
+        position="relative"
         sx={{
           input: {
             bgcolor: "white",
           },
         }}
       >
+        {/* mobile : le lien « Retour » est hors du <label> (pas d'élément interactif dans une étiquette),
+            placé à gauche du libellé comme avant */}
+        <Box position="absolute" top="8px" left="0" zIndex={1} display={{ xs: "block", lg: "none" }}>
+          <GoBackButton />
+        </Box>
         <EmailInput
-          sx={{ width: "100%", "& .fr-input": { backgroundColor: "white !important" } }}
+          sx={{
+            width: "100%",
+            "& .fr-input": { backgroundColor: "white !important" },
+            "& .fr-label": { pl: { xs: "28px", lg: "0" } },
+          }}
           label={
-            <Flex mt={{ xs: "8px", lg: "0" }} mb={{ xs: 0, lg: "8px" }}>
-              <Box mr="8px" display={{ xs: "block", lg: "none" }}>
-                <GoBackButton />
-              </Box>
-              <Box fontWeight="bold">Courriels</Box>
-            </Flex>
+            <Box
+              component="span"
+              display="block"
+              fontWeight="bold"
+              mt={{ xs: "8px", lg: "0" }}
+              mb={{ xs: 0, lg: "8px" }}
+            >
+              Courriels
+            </Box>
           }
           value={recipients}
           nativeInputProps={{ style: { backgroundColor: "white" } }}
@@ -744,7 +765,11 @@ const ViewBannerContent = () => {
           <Box mr="8px" display={{ xs: "block", lg: "none" }}>
             <GoBackButton />
           </Box>
-          <Box fontWeight="bold">
+          <Box
+            component="h1"
+            fontWeight="bold"
+            sx={{ fontSize: "inherit", lineHeight: "inherit", color: "inherit", m: 0 }}
+          >
             <PreviewTitle />
           </Box>
         </Flex>

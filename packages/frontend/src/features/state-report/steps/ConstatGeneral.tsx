@@ -1,4 +1,5 @@
 import { Alert, Button } from "#components/MUIDsfr.tsx";
+import { StepTitle } from "./StepTitle";
 import { Divider } from "#components/ui/Divider.tsx";
 import { Flex } from "#components/ui/Flex.tsx";
 import { fr } from "@codegouvfr/react-dsfr";
@@ -41,21 +42,7 @@ export const ConstatGeneral = () => {
 
   return (
     <Stack px="16px" pl={{ xs: "16px", lg: "64px" }} pt={{ xs: "16px", lg: "14px" }} mb="60px">
-      <Typography
-        display={{
-          xs: "none",
-          lg: "block",
-        }}
-        fontSize="16px !important"
-        variant="h3"
-        fontWeight="500"
-        pt="0 !important"
-        component="h3"
-        mb="40px"
-        color={fr.colors.decisions.text.actionHigh.blueFrance.default}
-      >
-        Constat général
-      </Typography>
+      <StepTitle>Constat général</StepTitle>
       <EditDisabled />
       <MandatoryFieldReminder />
       <EtatGeneralRadioButtons isDisabled={isDisabled} />

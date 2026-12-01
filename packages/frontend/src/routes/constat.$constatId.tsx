@@ -14,6 +14,8 @@ import { useSyncStream } from "@powersync/react/lib/hooks/streams";
 import { BackHomeButton } from "#components/BackHomeButton.tsx";
 import { StateReport } from "../db/AppSchema";
 import { StateReportAlertButton } from "../features/state-report/side-menu/StateReportSideMenu";
+import { stepsLabel } from "../features/state-report/StateReportSummary";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 export const Route = createFileRoute("/constat/$constatId")({
   component: RouteComponent,
@@ -27,6 +29,16 @@ function RouteComponent() {
   const { constatId } = Route.useParams();
   const reportQuery = useDbQuery(db.selectFrom("state_report").where("id", "=", constatId).selectAll());
   const report = reportQuery.data?.[0];
+  const { step } = Route.useSearch();
+
+  // Titre d'onglet propre à l'étape : choix du monument tant qu'aucun n'est sélectionné, puis l'étape affichée.
+  useDocumentTitle(
+    report ? `Constat d'état (${report.reference_pop ? stepsLabel[step].toLowerCase() : "choix du monument"})` : null,
+  );
+  // Monument (et unité patrimoniale) sélectionné, repris dans le h1 ; il est déjà affiché sous le bandeau.
+  const monumentTitle = report?.reference_pop
+    ? [report.titre_edifice, report.up_intitule].filter(Boolean).join(", ")
+    : "";
 
   return (
     <Flex width="100%" height="100%" flexDirection="column" alignItems="center">
@@ -43,6 +55,7 @@ function RouteComponent() {
           >
             <Typography fontSize="20px !important" fontWeight="normal" component="h1" mb="0 !important">
               Constat d'état
+              {monumentTitle ? <span className="fr-sr-only"> : {monumentTitle}</span> : null}
             </Typography>
             {report?.reference_pop ? (
               <Box display={{ xs: "none", lg: "block" }}>

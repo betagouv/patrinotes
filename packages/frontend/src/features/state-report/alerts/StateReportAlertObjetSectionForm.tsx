@@ -18,7 +18,7 @@ import { SectionCommentaires, SectionPhotos, ShouldSendToggle, ShowInReportToggl
 import { AlertErrors, checkAlertErrors } from "./StateReportAlert.utils";
 import { StateReportAlertsEmailInput } from "./StateReportAlertsEmailInput";
 import { AlertSectionFieldArray, AlertSectionName, AlertSectionsForm } from "./StateReportAlertsMenu";
-import { useIsEditingAlertEmail } from "../side-menu/StateReportSideMenu.store";
+import { stateReportMenuTitleId, useIsEditingAlertEmail } from "../side-menu/StateReportSideMenu.store";
 import { AlertWithAttachments } from "@patrinotes/pdf/utils";
 
 const routeApi = getRouteApi("/constat/$constatId");
@@ -79,6 +79,9 @@ export const StateReportAlertObjetSectionForm = ({
         <MenuTitle onClose={onClose} hideDivider leftButton={<ModalBackButton onClick={onBack} />}>
           {null}
         </MenuTitle>
+        <Typography component="h2" id={stateReportMenuTitleId} className="fr-sr-only">
+          Alerte : {title}
+        </Typography>
         <Center width="100%">
           <Alert
             sx={{ width: "100%" }}
@@ -103,7 +106,7 @@ export const StateReportAlertObjetSectionForm = ({
         </Center>
       ) : (
         <>
-          <Typography fontSize="16px" fontWeight="bold">
+          <Typography component="h2" id={stateReportMenuTitleId} color="inherit" fontSize="16px" fontWeight="bold">
             Alerte : {title}
           </Typography>
 

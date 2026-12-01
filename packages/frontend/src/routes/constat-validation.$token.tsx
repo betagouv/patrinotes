@@ -72,7 +72,9 @@ function ConstatValidationPage() {
     return (
       <Center mt="40px">
         <Stack maxWidth="600px" textAlign="center" gap="16px">
-          <Typography variant="h4">Lien de validation invalide</Typography>
+          <Typography variant="h4" component="h1">
+            Lien de validation invalide
+          </Typography>
           <Typography>
             {status === 410 ? "Ce lien de validation a expiré." : "Ce lien est introuvable ou a déjà été traité."}
           </Typography>
@@ -87,7 +89,9 @@ function ConstatValidationPage() {
     return (
       <Center mt="40px">
         <Stack maxWidth="600px" textAlign="center" gap="16px">
-          <Typography variant="h4">Constat accepté</Typography>
+          <Typography variant="h4" component="h1">
+            Constat accepté
+          </Typography>
           <Typography>Ce constat a été accepté et envoyé aux destinataires.</Typography>
           {submittedComment && <Typography>Commentaire : {submittedComment}</Typography>}
         </Stack>
@@ -99,7 +103,9 @@ function ConstatValidationPage() {
     return (
       <Center mt="40px">
         <Stack maxWidth="600px" textAlign="center" gap="16px">
-          <Typography variant="h4">Constat refusé</Typography>
+          <Typography variant="h4" component="h1">
+            Constat refusé
+          </Typography>
           {submittedComment && <Typography>Commentaire : {submittedComment}</Typography>}
         </Stack>
       </Center>
@@ -115,7 +121,9 @@ function ConstatValidationPage() {
     return (
       <Center mt="40px">
         <Stack maxWidth="600px" textAlign="center" gap="16px">
-          <Typography variant="h4">{status === "accepted" ? "Constat accepté" : "Constat refusé"}</Typography>
+          <Typography variant="h4" component="h1">
+            {status === "accepted" ? "Constat accepté" : "Constat refusé"}
+          </Typography>
           <Typography>{`Ce constat a déjà été ${decision}${date}.`}</Typography>
         </Stack>
       </Center>
@@ -138,7 +146,7 @@ function ConstatValidationPage() {
           gap="24px"
         >
           <Flex flexDirection="column" flex="1">
-            <Typography component="h2" fontSize="20px" fontWeight="bold" alignSelf="flex-start">
+            <Typography component="h1" fontSize="20px" fontWeight="bold" alignSelf="flex-start">
               Validation du constat d'état
             </Typography>
 
@@ -196,7 +204,13 @@ function ConstatValidationPage() {
             {(acceptMutation.isError || declineMutation.isError) && (
               <Typography color="error">Une erreur est survenue. Veuillez réessayer.</Typography>
             )}
-            <Button size="large" priority="secondary" iconId="ri-download-line" onClick={() => downloadFile(pdfUrl)}>
+            <Button
+              size="large"
+              priority="secondary"
+              iconId="ri-download-line"
+              onClick={() => downloadFile(pdfUrl)}
+              id="constat-validation-download"
+            >
               Télécharger le document
             </Button>
           </Flex>
@@ -210,7 +224,12 @@ function ConstatValidationPage() {
         gap="16px"
       >
         <Box width="100%">
-          <PDFViewerPaginated url={pdfUrl} />
+          {/* le bouton « Télécharger le document » donne l'alternative accessible à la prévisualisation */}
+          <PDFViewerPaginated
+            url={pdfUrl}
+            ariaLabel="Prévisualisation du constat"
+            describedBy="constat-validation-download"
+          />
         </Box>
       </Flex>
     </Box>
