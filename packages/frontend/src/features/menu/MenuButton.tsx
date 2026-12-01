@@ -172,7 +172,17 @@ export const MenuModal = () => {
   const isModalOpen = !isPopoverOpen && menu !== "closed";
 
   return (
-    <Drawer open={isModalOpen} onClose={() => menuActor.send({ type: "CLOSE" })} anchor="right">
+    <Drawer
+      open={isModalOpen}
+      onClose={() => menuActor.send({ type: "CLOSE" })}
+      anchor="right"
+      PaperProps={{
+        role: "dialog",
+        "aria-modal": true,
+        // Titre posé par MenuTitle (titleId="modal-title") dans les menus Aide et Clauses.
+        "aria-labelledby": menu === "help" || menu === "clauses" ? "modal-title" : undefined,
+      }}
+    >
       <Box
         zIndex="1300 !important"
         width={{ xs: "100vw", lg: "800px" }}

@@ -57,6 +57,13 @@ const KpiCard = ({ label, value }: { label: ReactNode; value: string | number })
   </Box>
 );
 
+// Titre de niveau 3 de la page : même typographie (variant h4, 24px) pour tous les h3.
+const SectionTitle = ({ children }: { children: ReactNode }) => (
+  <Typography variant="h4" component="h3" mb="0">
+    {children}
+  </Typography>
+);
+
 // ---------------------------------------------------------------------------
 // Constats by service table
 // ---------------------------------------------------------------------------
@@ -101,7 +108,7 @@ const ConstatsByServiceTable = ({ rows }: { rows: ServiceRow[] }) => {
         <Table
           id="constats-by-service-table"
           caption="Taux d'adoption par service"
-          noCaption={false}
+          noCaption
           headers={[
             table.header("service", "Service"),
             table.header("totalConstats", "Constats créés"),
@@ -219,7 +226,7 @@ const StatsPage = () => {
       {/* ------------------------------------------------------------------ */}
       <Stack gap="1.5rem">
         <Typography variant="h2" component="h2">
-          🏰 Patrinotes : le suivi en chiffres
+          <span aria-hidden="true">🏰</span> Patrinotes : le suivi en chiffres
         </Typography>
 
         <Typography>
@@ -258,29 +265,29 @@ const StatsPage = () => {
           <Alert severity="error" title="Impossible de charger les statistiques." />
         ) : data ? (
           <>
-            {/* Totals row */}
-            <Box display="flex" flexWrap="wrap" gap="1rem">
-              <KpiCard label="Nombre de constats créés en 2026" value={data.totalConstats} />
-              <KpiCard label="Nombre de compte-rendus crées en 2026" value={data.totalReports} />
-              <KpiCard label="Nombre d’utilisateurs actifs (ayant créé au moins un document)" value={usersWithDocs} />
-            </Box>
+            {/* Documents created */}
+            <Stack gap="0.5rem">
+              <SectionTitle>Nombre de documents créés</SectionTitle>
+              <Box display="flex" flexWrap="wrap" gap="1rem">
+                <KpiCard label="Nombre de constats créés en 2026" value={data.totalConstats} />
+                <KpiCard label="Nombre de compte-rendus crées en 2026" value={data.totalReports} />
+              </Box>
+            </Stack>
 
             {/* Adoption */}
             <Stack gap="0.5rem">
-              <Typography variant="h6" component="h3">
-                Taux d'adoption
-              </Typography>
-              <Typography variant="body2" color="text.secondary"></Typography>
+              <SectionTitle>Adoption de l'outil</SectionTitle>
               <Box display="flex" flexWrap="wrap" gap="1rem">
                 <KpiCard
                   label="Taux d'adoption (utilisateurs actifs par rapport aux utilisateurs inscrits)"
                   value={formatPercent(usersWithDocs, totalUsers)}
                 />
+                <KpiCard label="Nombre d’utilisateurs actifs (ayant créé au moins un document)" value={usersWithDocs} />
               </Box>
             </Stack>
 
             <Typography variant="h2" component="h2">
-              L'utilisation de Patrinotes
+              Utilisation de Patrinotes dans le temps
             </Typography>
 
             <Typography>
@@ -384,21 +391,25 @@ const StatsPage = () => {
               </Box>
             </Stack>
             <Typography variant="h2" component="h2">
-              Le déploiement de Patrinotes
+              Déploiement de Patrinotes
             </Typography>
 
             <Typography>
               L’objectif est d’être déployé sur tout le territoire d'ici le courant de l'année 2027.
             </Typography>
 
-            <Box display="flex" flexWrap="wrap" gap="1rem">
-              <KpiCard label="Départements déployés en UDAP" value={deployedUdapCount} />
-              <KpiCard label="Régions déployées en CRMH" value={deployedCrmhCount} />
-              <KpiCard
-                label="Part d'utilisateurs sur l'ensemble des agents (1102)"
-                value={formatPercent(totalUsers, 1102)}
-              />
-            </Box>
+            {/* Overview */}
+            <Stack gap="0.5rem">
+              <SectionTitle>Vue globale</SectionTitle>
+              <Box display="flex" flexWrap="wrap" gap="1rem">
+                <KpiCard label="Départements déployés en UDAP" value={deployedUdapCount} />
+                <KpiCard label="Régions déployées en CRMH" value={deployedCrmhCount} />
+                <KpiCard
+                  label="Part d'utilisateurs sur l'ensemble des agents (1102)"
+                  value={formatPercent(totalUsers, 1102)}
+                />
+              </Box>
+            </Stack>
           </>
         ) : null}
       </Stack>
@@ -410,31 +421,32 @@ const StatsPage = () => {
         <Stack gap={{ xs: "40px", lg: "64px" }}>
           {/* Jobs pie chart */}
           <Stack gap="0.5rem">
-            <Typography variant="h6" component="h3">
-              Répartition des utilisateurs inscrits par métier
-            </Typography>
+            <SectionTitle>Répartition des utilisateurs inscrits par métier</SectionTitle>
             <JobsChart />
           </Stack>
 
           <Stack>
-            <Typography variant="h4" component="h4" mb="24px">
+            <Typography variant="h4" component="h3" mb="24px">
               Adoption par département en UDAP
             </Typography>
             <UdapMapChart />
           </Stack>
           <Stack>
-            <Typography variant="h4" component="h4" mb="24px">
+            <Typography variant="h4" component="h3" mb="24px">
               Adoption par région en CRMH
             </Typography>
             <CRMHMapChart />
           </Stack>
 
           {/* Constats sent per service */}
-          {adminQuery.data.constatsByService.length === 0 ? (
-            <Alert severity="info" title="Aucune donnée par service." />
-          ) : (
-            <ConstatsByServiceTable rows={adminQuery.data.constatsByService} />
-          )}
+          <Stack gap="0.5rem">
+            <SectionTitle>Taux d'adoption par service</SectionTitle>
+            {adminQuery.data.constatsByService.length === 0 ? (
+              <Alert severity="info" title="Aucune donnée par service." />
+            ) : (
+              <ConstatsByServiceTable rows={adminQuery.data.constatsByService} />
+            )}
+          </Stack>
         </Stack>
       )}
     </Stack>

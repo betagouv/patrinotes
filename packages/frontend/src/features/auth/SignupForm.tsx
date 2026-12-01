@@ -65,7 +65,7 @@ export const SignupForm = () => {
 
   return (
     <Flex flexDirection="column" px={{ lg: 0, xs: "16px" }} width={{ xs: "100%", lg: "600px" }} mx="auto">
-      <Typography variant="h4" mb="24px">
+      <Typography variant="h4" component="h1" mb="24px">
         Création de compte
       </Typography>
       <Typography fontSize="12px" color={fr.colors.decisions.text.default.grey.default} mb="32px">
@@ -199,7 +199,7 @@ export const SignupForm = () => {
 
       <Divider my="40px" color="#DDDDDD" />
 
-      <h5>Vous avez déjà un compte ?</h5>
+      <h2 className="fr-h5">Vous avez déjà un compte ?</h2>
 
       <FullWidthButton
         sx={{ mb: { xs: "64px", lg: "80px" } }}

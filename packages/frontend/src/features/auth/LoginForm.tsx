@@ -117,7 +117,7 @@ export const LoginForm = () => {
         width={{ xs: "calc(100% + 32px)", lg: "429px" }}
         mx={{ xs: "-16px", lg: "0px" }}
       >
-        <Typography component="h5" fontWeight="bold" fontSize="22px">
+        <Typography component="h2" fontWeight="bold" fontSize="22px">
           Première connexion ?
         </Typography>
 

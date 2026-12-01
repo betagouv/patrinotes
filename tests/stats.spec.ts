@@ -319,7 +319,8 @@ test.describe("Stats", () => {
     await expect(page.getByText("Nombre de constats créés en 2026")).toBeVisible();
     await expect(page.getByText("Nombre de compte-rendus crées en 2026")).toBeVisible();
     await expect(page.getByText(/Nombre d.utilisateurs actifs/)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Taux d'adoption" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Nombre de documents créés", level: 3 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Adoption de l'outil", level: 3 })).toBeVisible();
 
     // Admin section should not be visible (not logged in)
     await expect(page.getByText("Répartition des utilisateurs inscrits par métier")).not.toBeVisible();

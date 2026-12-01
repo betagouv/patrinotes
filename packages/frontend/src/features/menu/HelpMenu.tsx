@@ -40,7 +40,9 @@ export const HelpMenu = () => {
   return (
     <>
       <Box pl="16px">
-        <MenuTitle>Aide</MenuTitle>
+        <MenuTitle titleAs="h2" titleId="modal-title">
+          Aide
+        </MenuTitle>
       </Box>
 
       <Stack mb="64px">

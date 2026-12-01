@@ -871,9 +871,17 @@ const getCEZipFilename = (startDate: Date, endDate: Date) => {
   return `mes-CE-${start}-${end}.zip`;
 };
 
-const Title = ({ children, anchor }: { children: React.ReactNode; anchor?: string }) => {
+const Title = ({
+  children,
+  anchor,
+  component = "h2",
+}: {
+  children: React.ReactNode;
+  anchor?: string;
+  component?: "h2" | "h3";
+}) => {
   return (
-    <Typography variant="h3" id={anchor} mb="24px" fontSize="26px">
+    <Typography variant="h3" component={component} id={anchor} mb="24px" fontSize="26px">
       {children}
     </Typography>
   );
@@ -909,7 +917,8 @@ export const GoHomeButton = () => {
   );
 };
 
-export const TitleH3 = Title;
+/** Même apparence que les titres de section de « Mon compte », mais en niveau h3 (ex. : sections de la modale Aide). */
+export const TitleH3 = (props: { children: React.ReactNode; anchor?: string }) => <Title {...props} component="h3" />;
 
 export const Route = createFileRoute("/compte")({
   component: () => (

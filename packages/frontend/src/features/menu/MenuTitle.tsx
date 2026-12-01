@@ -12,8 +12,14 @@ export const MenuTitle = ({
   hideDivider,
   alert,
   onClose,
+  titleAs,
+  titleId,
 }: {
   children: ReactNode;
+  /** Balise du titre (ex. "h2" pour le titre d'une modale). Par défaut : paragraphe, comme avant. */
+  titleAs?: "h1" | "h2" | "h3";
+  /** id du titre, pour nommer la modale (aria-labelledby). */
+  titleId?: string;
   backButtonOnClick?: () => void;
   leftButton?: ReactNode;
   buttons?: ReactNode;
@@ -45,6 +51,8 @@ export const MenuTitle = ({
         </Box>
       )}
       <Typography
+        {...(titleAs ? { component: titleAs, color: "inherit" } : {})}
+        id={titleId}
         display={{
           xs: buttons ? "none" : "block",
           lg: "block",
@@ -75,7 +83,12 @@ export const MenuTitle = ({
     {!hideDivider ? (
       <Box mb="24px">
         {buttons ? (
-          <Typography display={{ lg: "none" }} fontSize="20px" fontWeight="bold">
+          <Typography
+            {...(titleAs ? { component: titleAs, color: "inherit" } : {})}
+            display={{ lg: "none" }}
+            fontSize="20px"
+            fontWeight="bold"
+          >
             {children}
           </Typography>
         ) : null}

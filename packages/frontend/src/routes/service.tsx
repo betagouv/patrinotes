@@ -21,6 +21,7 @@ import { fr } from "@codegouvfr/react-dsfr";
 import { scrollToTop } from "../features/state-report/StateReportSummary";
 import { useActiveSection } from "../hooks/useActiveSection";
 import { useServiceType } from "../features/useServiceType";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 
 const serviceSections = [
   { linkProps: { href: "#service-informations" }, text: "Informations service" },
@@ -38,6 +39,8 @@ const ServicePage = () => {
   const activeSection = useActiveSection(sectionIds);
 
   const serviceType = useServiceType();
+  // Le h1 affiche le type de service (UDAP, CRMH, DRAC ou « Service ») : même intitulé dans l'onglet.
+  useDocumentTitle(serviceType);
 
   return (
     <Flex
@@ -773,7 +776,7 @@ export const DateRangePicker = ({
 
 const Title = ({ children, anchor }: { children: React.ReactNode; anchor?: string }) => {
   return (
-    <Typography variant="h3" id={anchor} mb="0" fontSize="26px">
+    <Typography variant="h3" component="h2" id={anchor} mb="0" fontSize="26px">
       {children}
     </Typography>
   );

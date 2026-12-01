@@ -40,7 +40,7 @@ test.describe("Constat validation flow", () => {
     // the button inside the section (all save buttons share the same text so we
     // use the one that comes after the toggle label in the DOM).
     const validationSaveBtn = page
-      .locator("h3#validation")
+      .locator("h2#validation")
       .locator("xpath=..")
       .getByRole("button", { name: "Enregistrer" });
     await validationSaveBtn.click();
