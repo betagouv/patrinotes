@@ -2,7 +2,7 @@ import { type FastifyPluginAsyncTypebox, Type } from "@fastify/type-provider-typ
 import { db } from "../db/db";
 import { sql } from "kysely";
 import { authenticateAdmin } from "./adminMiddleware";
-import { getJobCategory, JOB_CATEGORIES } from "../features/jobCategories";
+import { getJobCategory, JOB_CATEGORIES, OTHER_JOB_CATEGORY } from "../features/jobCategories";
 import { publicRateLimit } from "../features/rateLimit";
 
 const regionCodes: Record<string, string> = {
@@ -787,10 +787,13 @@ export const statsPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
       const counts = new Map<string, number>();
       for (const r of result) {
         const category = getJobCategory(r.job);
+        if (!category) continue;
         counts.set(category, (counts.get(category) ?? 0) + Number(r.count));
       }
 
-      return JOB_CATEGORIES.map((job) => ({ job, count: counts.get(job) ?? 0 })).filter(({ count }) => count > 0);
+      return JOB_CATEGORIES.map((job) => ({ job, count: counts.get(job) ?? 0 })).filter(
+        ({ job, count }) => count > 0 || job !== OTHER_JOB_CATEGORY,
+      );
     },
   );
 };

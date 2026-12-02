@@ -245,7 +245,6 @@ export const JobSelect = ({ job: rawJob, onChange }: { job: string; onChange: (j
 };
 
 const jobOptions = [
-  "Agent en charge du CST",
   "Conservateur régional des monuments historiques",
   "Architecte des bâtiments de France",
   "Ingénieur des services culturels",
