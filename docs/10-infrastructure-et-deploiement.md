@@ -367,7 +367,7 @@ sequenceDiagram
 - Il n'y a ni numéro de version publié, ni changelog, ni étiquette Git de version. La version déployée se retrouve par le label `org.opencontainers.image.revision` de l'image (SHA du commit). La version visible côté client est `window.APP_VERSION` (version de `packages/frontend/package.json` + horodatage du build).
 - Les modifications de `sync-config.yaml` et `powersync-config.yaml` sont à recopier à la main sur le serveur, puis PowerSync à redémarrer.
 - `development` est fusionnée dans `main` à chaque mise en production.
-- Les clients PWA téléchargent la nouvelle version au chargement suivant en ligne ; elle s'active tout de suite sur les pages de consultation, et ailleurs quand l'agent accepte la mise à jour proposée par un bandeau (service worker en mode `prompt`, voir [03 § 9.3](03-frontend-pwa.md#93-mise-à-jour-et-reprise-sur-chunk-périmé)). Un *chunk* JS ancien introuvable force un rechargement, en ligne seulement.
+- Les clients PWA téléchargent la nouvelle version au chargement suivant en ligne ; elle s'active aussitôt et la page se recharge automatiquement (service worker en mode `autoUpdate`, voir [03 § 9.3](03-frontend-pwa.md#93-mise-à-jour-et-reprise-sur-chunk-périmé)). Un *chunk* JS ancien introuvable force un rechargement, en ligne seulement.
 - Une migration touchant des tables synchronisées doit rester compatible avec les clients non mis à jour et être cohérente avec la publication `powersync` et les règles de synchronisation (voir [08 § 9](08-synchronisation-hors-ligne.md#9-procédure-de-changement-de-schéma)).
 
 ### 8.2 Retour arrière

@@ -195,6 +195,8 @@ Routes **publiques** : l'authentification repose sur la seule connaissance du je
 | GET | `/api/admin/whitelist/export` | Admin | Liste complète (courriel, date) |
 | GET | `/api/admin/users` | Admin | Utilisateurs avec service, département, rôle et date de création ; recherche par nom, courriel, nom de service ou identifiant exact de service |
 | GET | `/api/admin/users/export` | Admin | Même contenu sans pagination |
+| GET | `/api/admin/documents-by-user` | Admin | Par utilisateur, constats ou comptes-rendus (`kind`) créés, envoyés et téléchargés, et date du plus ancien non envoyé. Pagination, recherche et tri comme `/whitelist` |
+| GET | `/api/admin/documents-by-user/export` | Admin | Même contenu sans pagination |
 
 Il n'existe **aucune route** pour promouvoir un administrateur, supprimer un utilisateur ou modifier un rôle : ces opérations se font directement en base (`internal_user.role`) et dans Keycloak.
 
@@ -216,7 +218,7 @@ Il n'existe **aucune route** pour promouvoir un administrateur, supprimer un uti
 | GET | `/api/stats/admin` | Admin | Constats par service (envoyés, téléchargés, « utilisés »), documents abandonnés |
 | GET | `/api/stats/udap` | Admin | Indicateurs par département (services UDAP) |
 | GET | `/api/stats/crmh` | Admin | Indicateurs par région (services CRMH), via une table de codes région en dur |
-| GET | `/api/stats/jobs` | Admin | Répartition des utilisateurs par fonction (`user.job`) |
+| GET | `/api/stats/jobs` | Admin | Répartition des utilisateurs par fonction : `user.job`, texte libre, est rangé dans une catégorie (ABF, technicien, CRMH…) par des règles d'expressions régulières ([jobCategories.ts](../packages/backend/src/features/jobCategories.ts)) |
 
 Les compteurs « envoyés » des statistiques reposent sur `attachment_id IS NOT NULL` : ils incluent les constats en attente de validation ou refusés (§6.5). Les règles de calcul détaillées sont dans [statsRoutes.ts](../packages/backend/src/routes/statsRoutes.ts).
 

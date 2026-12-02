@@ -108,7 +108,7 @@ Le routage utilise **TanStack Router** avec des routes basées sur des fichiers 
 | `/constat/$constatId`, `/constat/$constatId/pdf` | sans garde explicite | Saisie, prévisualisation et envoi d'un CE |
 | `/constat-validation/$token` | **public** (sans compte) | Page du validateur : PDF, accepter ou refuser |
 | `/compte`, `/service` | connecté | Paramètres personnels et du service |
-| `/admin` | connecté + admin (contrôle serveur) | Liste blanche et utilisateurs |
+| `/admin` | connecté + admin (contrôle serveur) | Liste blanche, utilisateurs, constats et comptes-rendus par utilisateur |
 | `/stats` | public ; partie admin si le jeton est admin | Statistiques |
 | `/accessibilite`, `/mentions-legales`, `/politique-confidentialite`, `/cgu` | public | Pages légales (voir [01 § 7](01-contexte-et-perimetre.md#7-pages-légales-et-accessibilité)) |
 
@@ -192,7 +192,7 @@ sequenceDiagram
 
 ### 9.1 Configuration
 
-[vite.config.ts](../packages/frontend/vite.config.ts) : `VitePWA` en stratégie **`injectManifest`**, *service worker* sur mesure [sw.ts](../packages/frontend/src/service-worker/sw.ts), mise à jour en mode `prompt`.
+[vite.config.ts](../packages/frontend/vite.config.ts) : `VitePWA` en stratégie **`injectManifest`**, *service worker* sur mesure [sw.ts](../packages/frontend/src/service-worker/sw.ts), mise à jour en mode `autoUpdate`.
 
 | Élément | Valeur |
 | --- | --- |
@@ -214,17 +214,17 @@ flowchart LR
     Q3 -- non --> Net["Réseau direct, API, tuiles, S3"]
 ```
 
-- Un nouveau *service worker* installé **attend** que la page l'active (§ 9.3). Les précaches des versions précédentes sont supprimés à l'activation.
+- Un nouveau *service worker* s'active **dès son installation** (§ 9.3). Les précaches des versions précédentes sont supprimés à l'activation.
 - En production, les **navigations sont en NetworkFirst** : après un déploiement, l'`index.html` récent est servi dès que le réseau répond. Hors ligne, c'est l'`index.html` précaché qui est servi.
 - Les appels API, le WebSocket PowerSync, les tuiles cartographiques et S3 **ne sont pas mis en cache** par le *service worker*.
 
 ### 9.3 Mise à jour et reprise sur *chunk* périmé
 
-- **Mise à jour** : quand une nouvelle version est installée, la page se recharge tout de suite sur les pages de consultation (accueil, fiches, statistiques, pages légales) si aucun champ n'a le focus. Partout ailleurs (saisie, envoi, paramètres, connexion), un bandeau propose de recharger : l'agent choisit le moment.
+- **Mise à jour** : quand une nouvelle version est installée, la page se recharge automatiquement, quelle que soit la page affichée.
 - **Reprise sur *chunk* périmé** : après un déploiement, une page ancienne peut demander un fichier JavaScript haché qui n'existe plus. Le code intercepte l'erreur, recharge la page une première fois, puis à la deuxième tentative désinscrit les *service workers* et vide tous les caches avant de recharger ; ensuite il abandonne, pour éviter une boucle.
 
 > Contraintes d'exploitation :
-> - Tant que l'agent ne recharge pas, la version déjà chargée continue de tourner. Chaque déploiement du backend doit rester **compatible avec la version précédente du frontend**.
+> - Un appareil resté hors ligne garde la version déjà chargée jusqu'à son prochain chargement en ligne. Chaque déploiement du backend doit rester **compatible avec la version précédente du frontend**.
 > - Le serveur du frontend doit servir `sw.js` et `index.html` **sans cache HTTP longue durée** pour que la mise à jour fonctionne (voir § 13).
 > - L'ancien domaine Compte-rendu VIF utilise [`crvif-redirection/sw.js`](../crvif-redirection/sw.js) pour désinscrire l'ancien *service worker* et rediriger les clients.
 
