@@ -57,7 +57,7 @@ export const DictationTextArea = ({
             size="small"
             sx={{ flexShrink: 0, ml: "auto" }}
             disabled={isDictationDisabled}
-            priority={isRecording ? "primary" : "tertiary"}
+            priority={isRecording ? "primary" : "tertiary no outline"}
             iconId="ri-mic-fill"
             onClick={() => onToggleRecording()}
             nativeButtonProps={{

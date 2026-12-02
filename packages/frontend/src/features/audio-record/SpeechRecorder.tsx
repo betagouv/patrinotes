@@ -133,7 +133,7 @@ export const SpeechRecorder = ({
     <Button
       disabled={disabled}
       type="button"
-      priority={isRecording ? "primary" : "tertiary"}
+      priority={isRecording ? "primary" : "tertiary no outline"}
       iconId="ri-mic-fill"
       onClick={toggleRecording}
     >
