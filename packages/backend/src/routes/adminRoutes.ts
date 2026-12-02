@@ -31,7 +31,213 @@ const usersSortColumns = {
   createdAt: "internal_user.createdAt",
 } as const;
 
+const documentsByUserSortColumns = {
+  name: "user.name",
+  email: "user.email",
+  job: "user.job",
+  service: "service.name",
+  createdCount: "createdCount",
+  sentCount: "sentCount",
+  downloadedCount: "downloadedCount",
+  oldestUnsent: "oldestUnsent",
+} as const;
+
+const documentKindTSchema = Type.Union([Type.Literal("constats"), Type.Literal("reports")]);
+type DocumentKind = "constats" | "reports";
+
+const documentsByUserRowTSchema = Type.Object({
+  id: Type.String(),
+  name: Type.String(),
+  email: Type.String(),
+  job: Type.Union([Type.String(), Type.Null()]),
+  serviceId: Type.String(),
+  serviceName: Type.Union([Type.String(), Type.Null()]),
+  createdCount: Type.Number(),
+  sentCount: Type.Number(),
+  downloadedCount: Type.Number(),
+  oldestUnsent: Type.Union([Type.String(), Type.Null()]),
+});
+
+type DocumentsAggregate = {
+  user_id: string;
+  created_count: number;
+  sent_count: number;
+  downloaded_count: number;
+  oldest_unsent: string | null;
+};
+
+// One row per author: documents created, sent (a PDF was emailed: attachment_id set),
+// downloaded (constats only) and the oldest one not sent yet, disabled documents excluded.
+const documentsAggregate = (kind: DocumentKind) =>
+  kind === "constats"
+    ? sql<DocumentsAggregate>`(
+        SELECT sr.created_by AS user_id,
+          COUNT(*) AS created_count,
+          COUNT(*) FILTER (WHERE sr.attachment_id IS NOT NULL) AS sent_count,
+          COUNT(*) FILTER (WHERE EXISTS (
+            SELECT 1 FROM constat_pdf_download cpd WHERE cpd.state_report_id = sr.id
+          )) AS downloaded_count,
+          TO_CHAR(MIN(sr.created_at) FILTER (WHERE sr.attachment_id IS NULL), 'YYYY-MM-DD') AS oldest_unsent
+        FROM state_report sr
+        WHERE sr.disabled IS NOT TRUE
+        GROUP BY sr.created_by
+      )`.as("docs")
+    : sql<DocumentsAggregate>`(
+        SELECT r."createdBy" AS user_id,
+          COUNT(*) AS created_count,
+          COUNT(*) FILTER (WHERE r.attachment_id IS NOT NULL) AS sent_count,
+          0 AS downloaded_count,
+          TO_CHAR(MIN(r."createdAt") FILTER (WHERE r.attachment_id IS NULL), 'YYYY-MM-DD') AS oldest_unsent
+        FROM report r
+        WHERE r.disabled IS NOT TRUE
+        GROUP BY r."createdBy"
+      )`.as("docs");
+
+const documentsByUserQuery = (kind: DocumentKind, search: string | undefined) =>
+  db
+    .selectFrom("user")
+    .leftJoin("service", "service.id", "user.service_id")
+    .leftJoin(documentsAggregate(kind), (join) => join.onRef("docs.user_id", "=", "user.id"))
+    .$if(!!search, (qb) =>
+      qb.where((eb) =>
+        eb.or([
+          eb("user.name", "ilike", `%${search}%`),
+          eb("user.email", "ilike", `%${search}%`),
+          eb("user.job", "ilike", `%${search}%`),
+          eb("service.name", "ilike", `%${search}%`),
+          eb("service.id", "=", search!),
+        ]),
+      ),
+    );
+
+const selectDocumentsByUser = (kind: DocumentKind, search: string | undefined) =>
+  documentsByUserQuery(kind, search).select([
+    "user.id",
+    "user.name",
+    "user.email",
+    "user.job",
+    "user.service_id as serviceId",
+    "service.name as serviceName",
+    sql<number>`COALESCE(docs.created_count, 0)`.as("createdCount"),
+    sql<number>`COALESCE(docs.sent_count, 0)`.as("sentCount"),
+    sql<number>`COALESCE(docs.downloaded_count, 0)`.as("downloadedCount"),
+    sql<string | null>`docs.oldest_unsent`.as("oldestUnsent"),
+  ]);
+
+const toDocumentsByUserRow = (r: {
+  id: string;
+  name: string;
+  email: string;
+  job: string | null;
+  serviceId: string;
+  serviceName: string | null;
+  createdCount: number;
+  sentCount: number;
+  downloadedCount: number;
+  oldestUnsent: string | null;
+}) => ({
+  id: r.id,
+  name: r.name,
+  email: r.email,
+  job: r.job ?? null,
+  serviceId: r.serviceId,
+  serviceName: r.serviceName ?? null,
+  createdCount: Number(r.createdCount),
+  sentCount: Number(r.sentCount),
+  downloadedCount: Number(r.downloadedCount),
+  oldestUnsent: r.oldestUnsent ?? null,
+});
+
 export const adminPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
+  fastify.get(
+    "/documents-by-user",
+    {
+      schema: {
+        querystring: Type.Object({
+          kind: Type.Optional(documentKindTSchema),
+          page: Type.Optional(Type.Number({ default: 1 })),
+          limit: Type.Optional(Type.Number({ default: 20 })),
+          search: Type.Optional(Type.String()),
+          sortBy: Type.Optional(
+            Type.Union([
+              Type.Literal("name"),
+              Type.Literal("email"),
+              Type.Literal("job"),
+              Type.Literal("service"),
+              Type.Literal("createdCount"),
+              Type.Literal("sentCount"),
+              Type.Literal("downloadedCount"),
+              Type.Literal("oldestUnsent"),
+            ]),
+          ),
+          sortDir: sortDirTSchema,
+        }),
+        response: {
+          200: Type.Object({
+            rows: Type.Array(documentsByUserRowTSchema),
+            total: Type.Number(),
+            page: Type.Number(),
+            limit: Type.Number(),
+            downloadTrackingSince: Type.Union([Type.String(), Type.Null()]),
+          }),
+        },
+      },
+      preHandler: [authenticateAdmin],
+    },
+    async (request) => {
+      const page = request.query.page ?? 1;
+      const limit = request.query.limit ?? 20;
+      const offset = (page - 1) * limit;
+      const { kind = "constats", search, sortBy = "createdCount", sortDir = "desc" } = request.query;
+
+      const [rows, countResult, trackingResult] = await Promise.all([
+        selectDocumentsByUser(kind, search)
+          .orderBy(sql.ref(documentsByUserSortColumns[sortBy]), orderModifier(sortDir))
+          .orderBy("user.email")
+          .limit(limit)
+          .offset(offset)
+          .execute(),
+        documentsByUserQuery(kind, search).select(db.fn.countAll<number>().as("count")).executeTakeFirst(),
+        kind === "constats"
+          ? db
+              .selectFrom("constat_pdf_download")
+              .select(sql<string | null>`MIN(created_at)::date::text`.as("since"))
+              .executeTakeFirst()
+          : Promise.resolve(undefined),
+      ]);
+
+      return {
+        rows: rows.map(toDocumentsByUserRow),
+        total: Number(countResult?.count ?? 0),
+        page,
+        limit,
+        downloadTrackingSince: trackingResult?.since ?? null,
+      };
+    },
+  );
+
+  fastify.get(
+    "/documents-by-user/export",
+    {
+      schema: {
+        querystring: Type.Object({
+          kind: Type.Optional(documentKindTSchema),
+          search: Type.Optional(Type.String()),
+        }),
+        response: { 200: Type.Array(documentsByUserRowTSchema) },
+      },
+      preHandler: [authenticateAdmin],
+    },
+    async (request) => {
+      const { kind = "constats", search } = request.query;
+      const rows = await selectDocumentsByUser(kind, search)
+        .orderBy(sql.ref("createdCount"), orderModifier("desc"))
+        .orderBy("user.email")
+        .execute();
+      return rows.map(toDocumentsByUserRow);
+    },
+  );
+
   fastify.get(
     "/me",
     { schema: { response: { 200: userTSchema } }, preHandler: [authenticateAdmin] },

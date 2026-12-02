@@ -515,6 +515,68 @@ export namespace Endpoints {
     };
     response: unknown;
   };
+  export type get_ApiadmindocumentsByUser = {
+    method: "GET";
+    path: "/api/admin/documents-by-user";
+    parameters: {
+      query: Partial<{
+        kind: "constats" | "reports" | Array<"constats" | "reports">;
+        page: number;
+        limit: number;
+        search: string;
+        sortBy:
+          | "name"
+          | "email"
+          | "job"
+          | "service"
+          | "createdCount"
+          | "sentCount"
+          | "downloadedCount"
+          | "oldestUnsent"
+          | Array<
+              "name" | "email" | "job" | "service" | "createdCount" | "sentCount" | "downloadedCount" | "oldestUnsent"
+            >;
+        sortDir: "asc" | "desc" | Array<"asc" | "desc">;
+      }>;
+    };
+    response: {
+      rows: Array<{
+        id: string;
+        name: string;
+        email: string;
+        job: string | Schemas.null | Array<string | Schemas.null>;
+        serviceId: string;
+        serviceName: string | Schemas.null | Array<string | Schemas.null>;
+        createdCount: number;
+        sentCount: number;
+        downloadedCount: number;
+        oldestUnsent: string | Schemas.null | Array<string | Schemas.null>;
+      }>;
+      total: number;
+      page: number;
+      limit: number;
+      downloadTrackingSince: string | Schemas.null | Array<string | Schemas.null>;
+    };
+  };
+  export type get_ApiadmindocumentsByUserexport = {
+    method: "GET";
+    path: "/api/admin/documents-by-user/export";
+    parameters: {
+      query: Partial<{ kind: "constats" | "reports" | Array<"constats" | "reports">; search: string }>;
+    };
+    response: Array<{
+      id: string;
+      name: string;
+      email: string;
+      job: string | Schemas.null | Array<string | Schemas.null>;
+      serviceId: string;
+      serviceName: string | Schemas.null | Array<string | Schemas.null>;
+      createdCount: number;
+      sentCount: number;
+      downloadedCount: number;
+      oldestUnsent: string | Schemas.null | Array<string | Schemas.null>;
+    }>;
+  };
   export type get_Apiadminme = {
     method: "GET";
     path: "/api/admin/me";
@@ -784,6 +846,8 @@ export type EndpointByMethod = {
     "/api/up/monument": Endpoints.get_Apiupmonument;
     "/api/constat-validation/{token}": Endpoints.get_ApiconstatValidationToken;
     "/api/constat-validation/{token}/pdf": Endpoints.get_ApiconstatValidationTokenpdf;
+    "/api/admin/documents-by-user": Endpoints.get_ApiadmindocumentsByUser;
+    "/api/admin/documents-by-user/export": Endpoints.get_ApiadmindocumentsByUserexport;
     "/api/admin/me": Endpoints.get_Apiadminme;
     "/api/admin/whitelist": Endpoints.get_Apiadminwhitelist;
     "/api/admin/whitelist/export": Endpoints.get_Apiadminwhitelistexport;

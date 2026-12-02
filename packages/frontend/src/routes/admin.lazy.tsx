@@ -43,7 +43,20 @@ const adminKeys = {
     ["admin", "whitelist", page, search, sort] as const,
   users: (page: number, search: string, sort: SortState<UsersSortKey>) =>
     ["admin", "users", page, search, sort] as const,
+  documentsByUser: (kind: DocumentKind, page: number, search: string, sort: SortState<DocumentsByUserSortKey>) =>
+    ["admin", "documents-by-user", kind, page, search, sort] as const,
 };
+
+type DocumentKind = "constats" | "reports";
+type DocumentsByUserSortKey =
+  | "name"
+  | "email"
+  | "job"
+  | "service"
+  | "createdCount"
+  | "sentCount"
+  | "downloadedCount"
+  | "oldestUnsent";
 
 // ---------------------------------------------------------------------------
 // Whitelist panel
@@ -370,6 +383,168 @@ const UsersPanel = () => {
 };
 
 // ---------------------------------------------------------------------------
+// Documents by user panel (CE / CR)
+// ---------------------------------------------------------------------------
+
+const formatIsoDate = (isoDate: string | null) => (isoDate ? isoDate.split("-").reverse().join("/") : "—");
+
+const documentLabels = {
+  constats: { plural: "constats", csv: "constats-par-utilisateur.csv" },
+  reports: { plural: "compte-rendus", csv: "compte-rendus-par-utilisateur.csv" },
+} as const;
+
+const DocumentsByUserPanel = ({ kind }: { kind: DocumentKind }) => {
+  const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState("");
+  const [search, setSearch] = useState("");
+  const [sort, setSort] = useState<SortState<DocumentsByUserSortKey>>({ key: "createdCount", dir: "desc" });
+  const withDownloads = kind === "constats";
+  const labels = documentLabels[kind];
+
+  const columns = [
+    { key: "name", label: "Nom" },
+    { key: "email", label: "Email" },
+    { key: "job", label: "Fonction" },
+    { key: "service", label: "Service" },
+    { key: "createdCount", label: "Créés" },
+    { key: "sentCount", label: "Envoyés" },
+    ...(withDownloads ? [{ key: "downloadedCount", label: "Téléchargés" }] : []),
+    { key: "oldestUnsent", label: "Plus ancien non envoyé" },
+  ] as { key: DocumentsByUserSortKey; label: string }[];
+
+  type Row = {
+    name: string;
+    email: string;
+    job: string | null;
+    serviceId: string;
+    serviceName: string | null;
+    createdCount: number;
+    sentCount: number;
+    downloadedCount: number;
+    oldestUnsent: string | null;
+  };
+  const toCells = (r: Row, empty: string) => [
+    r.name,
+    r.email,
+    r.job ?? empty,
+    r.serviceName ?? r.serviceId,
+    String(r.createdCount),
+    String(r.sentCount),
+    ...(withDownloads ? [String(r.downloadedCount)] : []),
+    r.oldestUnsent ? formatIsoDate(r.oldestUnsent) : empty,
+  ];
+
+  const exportMutation = useMutation({
+    mutationFn: () => api.get("/api/admin/documents-by-user/export", { query: { kind, search: search || undefined } }),
+    onSuccess: (rows) => {
+      downloadCsv(
+        labels.csv,
+        toCsv(
+          columns.map((c) => c.label),
+          rows.map((r) => toCells(r, "")),
+        ),
+      );
+    },
+  });
+
+  useDebounce(
+    () => {
+      setSearch(searchInput);
+      setPage(1);
+    },
+    300,
+    [searchInput],
+  );
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: adminKeys.documentsByUser(kind, page, search, sort),
+    queryFn: () =>
+      api.get("/api/admin/documents-by-user", {
+        query: { kind, page, limit: PAGE_SIZE, search: search || undefined, sortBy: sort?.key, sortDir: sort?.dir },
+      }),
+    placeholderData: keepPreviousData,
+  });
+
+  const onSortChange = (newSort: SortState<DocumentsByUserSortKey>) => {
+    setSort(newSort);
+    setPage(1);
+  };
+
+  const total = data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const tableData = data?.rows.map((r) => toCells(r, "—")) ?? [];
+
+  return (
+    <Stack gap="1.5rem" pt="1.5rem">
+      <Input
+        label="Rechercher"
+        nativeInputProps={{
+          placeholder: "Nom, email, fonction, service...",
+          value: searchInput,
+          onChange: (e) => setSearchInput(e.target.value),
+        }}
+        style={{ maxWidth: "400px" }}
+      />
+
+      {error && <Alert severity="error" title={getErrorMessage(error)} />}
+
+      <Button
+        priority="secondary"
+        iconId="ri-download-line"
+        iconPosition="left"
+        size="small"
+        onClick={() => exportMutation.mutate()}
+        disabled={exportMutation.isPending}
+      >
+        {exportMutation.isPending ? "Export..." : "Exporter en CSV"}
+      </Button>
+
+      {withDownloads && data?.downloadTrackingSince ? (
+        <Typography variant="body2" color="text.secondary">
+          Les téléchargements sont suivis depuis le {formatIsoDate(data.downloadTrackingSince)}.
+        </Typography>
+      ) : null}
+
+      {isLoading ? (
+        <Center py="3rem">
+          <Spinner />
+        </Center>
+      ) : tableData.length === 0 ? (
+        <Alert severity="info" title="Aucun utilisateur trouvé." />
+      ) : (
+        <Table
+          id={`${kind}-by-user-table`}
+          caption={`${labels.plural.charAt(0).toUpperCase()}${labels.plural.slice(1)} par utilisateur (${total} utilisateur${total !== 1 ? "s" : ""})`}
+          headers={columns.map((c) => (
+            <SortableHeader key={c.key} label={c.label} sortKey={c.key} sort={sort} onSortChange={onSortChange} />
+          ))}
+          data={tableData}
+          noCaption={false}
+        />
+      )}
+
+      {totalPages > 1 && (
+        <Center>
+          <Pagination
+            key={`${page}-${search}-${sort?.key}-${sort?.dir}`}
+            count={totalPages}
+            defaultPage={page}
+            getPageLinkProps={(nb) => ({
+              onClick: (e) => {
+                e.preventDefault();
+                setPage(nb);
+              },
+              href: "#",
+              key: `page-${nb}`,
+            })}
+          />
+        </Center>
+      )}
+    </Stack>
+  );
+};
+
+// ---------------------------------------------------------------------------
 // Admin page
 // ---------------------------------------------------------------------------
 
@@ -409,7 +584,7 @@ const AdminPage = () => {
   }
 
   return (
-    <Stack maxWidth="960px" mx="auto" px="1.5rem" py="2rem" gap="1.5rem">
+    <Stack maxWidth="1200px" mx="auto" px="1.5rem" py="2rem" gap="1.5rem">
       <Typography variant="h1" component="h1">
         Administration
       </Typography>
@@ -427,6 +602,18 @@ const AdminPage = () => {
             label: "Utilisateurs",
             props: {},
             component: <UsersPanel />,
+          },
+          {
+            id: "constats",
+            label: "Constats d'état",
+            props: {},
+            component: <DocumentsByUserPanel kind="constats" />,
+          },
+          {
+            id: "reports",
+            label: "Compte-rendus",
+            props: {},
+            component: <DocumentsByUserPanel kind="reports" />,
           },
         ]}
       />
