@@ -95,10 +95,12 @@ test.describe("Constat d'état sur un MH complexe", () => {
     await expect(dialog.getByRole("radio")).toHaveCount(4);
     await expect(dialog.getByRole("button", { name: "Créer un constat" })).toBeDisabled();
 
-    // browse into "Corps de logis"
-    await dialog.getByRole("button", { name: "Voir les UP de niveau inférieur de Corps de logis" }).click();
+    // a click on the row of "Corps de logis" opens its sub-UP without selecting it
+    await dialog.getByText("Corps de logis", { exact: true }).click();
     await expect(dialog.getByText("Corps de logis", { exact: true })).toBeVisible();
     await expect(dialog.getByRole("radio", { name: "Ensemble de l’UP" })).toBeVisible();
+    await expect(dialog.getByRole("radio", { name: "Ensemble de l’UP" })).not.toBeChecked();
+    await expect(dialog.getByRole("button", { name: "Créer un constat" })).toBeDisabled();
 
     await dialog.getByRole("radio", { name: "Aile sud" }).check({ force: true });
     await dialog.getByRole("button", { name: "Créer un constat" }).click();
@@ -287,8 +289,8 @@ test.describe("Constat d'état sur un MH complexe", () => {
     await page.waitForURL((url) => url.pathname.includes("/pdf") && url.search.includes("mode=view"));
     await expect(page.getByText("Prévisualisation du rapport (2 constats)")).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("Ces 2 constats seront envoyés ensemble")).toBeVisible();
-    await expect(page.getByText("Chapitre 1 :")).toBeVisible();
-    await expect(page.getByText("Chapitre 2 :")).toBeVisible();
+    await expect(page.getByText("Constat d'état 1 :")).toBeVisible();
+    await expect(page.getByText("Constat d'état 2 :")).toBeVisible();
 
     await page.getByRole("button", { name: "Continuer" }).click();
     await page.waitForURL((url) => url.search.includes("mode=send"));

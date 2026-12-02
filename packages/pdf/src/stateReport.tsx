@@ -390,10 +390,7 @@ export const getGroupedStateReportHtmlString = ({ parts }: { parts: GroupedState
       </h1>
       <MonumentReferences stateReport={monument} />
       <div style={{ marginTop: "24px" }}>
-        <p>
-          Ce document réunit les constats d'état de {parts.length} parties du monument, chacune faisant l'objet d'un
-          chapitre :
-        </p>
+        <p>Ce document réunit {parts.length} constats d'état, chacun portant sur une partie du monument :</p>
         <ol>
           {parts.map(({ stateReport }) => (
             <li key={stateReport.id}>{getStateReportUpLabel(stateReport)}</li>
@@ -404,7 +401,7 @@ export const getGroupedStateReportHtmlString = ({ parts }: { parts: GroupedState
         <React.Fragment key={stateReport.id}>
           {React.createElement("pagebreak")}
           <div style={{ fontSize: "10pt", marginBottom: "4px" }}>
-            Chapitre {index + 1} / {parts.length}
+            Constat d'état {index + 1} / {parts.length}
           </div>
           <MainTitle stateReport={stateReport} />
           <StateReportBody

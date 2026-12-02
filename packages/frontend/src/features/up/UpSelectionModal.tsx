@@ -194,45 +194,62 @@ export const UpSelectionModal = ({
               <Flex flexDirection="column" gap="16px" mt="24px">
                 <Typography color={colors.text.mention.grey.default}>UP de niveau inférieur :</Typography>
                 <Box component="ul" p="0" m="0" sx={{ listStyle: "none" }}>
-                  {visibleEnfants.map((up) => (
-                    <Box
-                      component="li"
-                      key={up.id}
-                      display="flex"
-                      alignItems="center"
-                      gap="12px"
-                      minHeight="48px"
-                      py="8px"
-                      m="0"
-                      borderTop={separator}
-                      sx={{ "&:last-of-type": { borderBottom: separator } }}
-                    >
-                      <UpRadio
-                        name={groupName}
-                        id={`${groupName}-${up.id}`}
-                        label={up.intitule}
-                        checked={selected?.up?.id === up.id}
-                        onSelect={() => selectChild(up)}
-                        disabledHint={excludedUpIds?.has(up.id) ? ALREADY_IN_RAPPORT : undefined}
-                      />
-                      {up.enfantsIds.length ? (
-                        <button
-                          type="button"
-                          className={fr.cx(
-                            "fr-btn",
-                            "fr-btn--tertiary-no-outline",
-                            "fr-btn--sm",
-                            "fr-icon-arrow-right-s-line",
-                          )}
-                          style={{ marginLeft: "auto", marginRight: "8px", flexShrink: 0 }}
-                          title={`Voir les UP de niveau inférieur de ${up.intitule}`}
-                          onClick={() => openChild(up)}
-                        >
-                          Voir les UP de niveau inférieur de {up.intitule}
-                        </button>
-                      ) : null}
-                    </Box>
-                  ))}
+                  {visibleEnfants.map((up) => {
+                    const hasChildren = up.enfantsIds.length > 0;
+                    return (
+                      <Box
+                        component="li"
+                        key={up.id}
+                        display="flex"
+                        alignItems="center"
+                        gap="12px"
+                        minHeight="48px"
+                        py="8px"
+                        m="0"
+                        borderTop={separator}
+                        // an UP with sub-UP: the whole row opens its level, only the radio selects it
+                        onClick={hasChildren ? () => openChild(up) : undefined}
+                        sx={{
+                          "&:last-of-type": { borderBottom: separator },
+                          ...(hasChildren
+                            ? {
+                                cursor: "pointer",
+                                "&:hover": { backgroundColor: colors.background.default.grey.hover },
+                              }
+                            : {}),
+                        }}
+                      >
+                        <UpRadio
+                          name={groupName}
+                          id={`${groupName}-${up.id}`}
+                          label={up.intitule}
+                          checked={selected?.up?.id === up.id}
+                          onSelect={() => selectChild(up)}
+                          disabledHint={excludedUpIds?.has(up.id) ? ALREADY_IN_RAPPORT : undefined}
+                          radioOnly={hasChildren}
+                        />
+                        {hasChildren ? (
+                          <button
+                            type="button"
+                            className={fr.cx(
+                              "fr-btn",
+                              "fr-btn--tertiary-no-outline",
+                              "fr-btn--sm",
+                              "fr-icon-arrow-right-s-line",
+                            )}
+                            style={{ marginLeft: "auto", marginRight: "8px", flexShrink: 0 }}
+                            title={`Voir les UP de niveau inférieur de ${up.intitule}`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openChild(up);
+                            }}
+                          >
+                            Voir les UP de niveau inférieur de {up.intitule}
+                          </button>
+                        ) : null}
+                      </Box>
+                    );
+                  })}
                 </Box>
               </Flex>
             ) : null}
@@ -266,6 +283,7 @@ const UpRadio = ({
   checked,
   onSelect,
   disabledHint,
+  radioOnly = false,
 }: {
   name: string;
   id: string;
@@ -274,30 +292,58 @@ const UpRadio = ({
   onSelect: () => void;
   /** the option cannot be chosen; the hint says why */
   disabledHint?: string;
-}) => (
-  <Box
-    className="fr-radio-group"
-    minWidth="0"
-    sx={{
-      margin: "0 !important",
-      // 12px between the 24px circle and the label
-      "& input[type=radio] + label": {
-        paddingLeft: "36px",
-        ...(disabledHint ? {} : { color: colors.text.actionHigh.blueFrance.default }),
-      },
-    }}
-  >
-    <input
-      type="radio"
-      id={id}
-      name={name}
-      checked={checked && !disabledHint}
-      disabled={!!disabledHint}
-      onChange={onSelect}
-    />
-    <label className="fr-label" htmlFor={id}>
+  /**
+   * only the circle selects: the visible text is outside the <label>, so a click on it reaches the row
+   * (which opens the sub-UP) instead of checking the radio
+   */
+  radioOnly?: boolean;
+}) => {
+  const text = (
+    <>
       {label}
       {disabledHint ? <span className="fr-hint-text">{disabledHint}</span> : null}
-    </label>
-  </Box>
-);
+    </>
+  );
+  return (
+    <Box
+      display="flex"
+      alignItems="flex-start"
+      minWidth="0"
+      sx={{ color: disabledHint ? undefined : colors.text.actionHigh.blueFrance.default }}
+    >
+      <Box
+        className="fr-radio-group"
+        minWidth="0"
+        flexShrink={radioOnly ? 0 : undefined}
+        // the circle selects without opening the sub-UP
+        onClick={radioOnly ? (e) => e.stopPropagation() : undefined}
+        sx={{
+          margin: "0 !important",
+          // 12px between the 24px circle and the label
+          "& input[type=radio] + label": radioOnly
+            ? { paddingLeft: "24px", minHeight: "24px", marginRight: "12px", cursor: "pointer" }
+            : { paddingLeft: "36px", color: "inherit" },
+        }}
+      >
+        <input
+          type="radio"
+          id={id}
+          name={name}
+          checked={checked && !disabledHint}
+          disabled={!!disabledHint}
+          onChange={onSelect}
+          // the circle-only <label> has no text: the radio is named by the text beside it
+          aria-labelledby={radioOnly ? `${id}-text` : undefined}
+        />
+        <label className="fr-label" htmlFor={id}>
+          {radioOnly ? null : text}
+        </label>
+      </Box>
+      {radioOnly ? (
+        <Box component="span" id={`${id}-text`} className="fr-label" sx={{ color: "inherit" }}>
+          {text}
+        </Box>
+      ) : null}
+    </Box>
+  );
+};

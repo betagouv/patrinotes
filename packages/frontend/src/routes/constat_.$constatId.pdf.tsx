@@ -798,7 +798,7 @@ const RapportPartsNotice = () => {
               <Box component="ul" mt="8px" mb="0">
                 {rapportParts.map((part, index) => (
                   <li key={part.id}>
-                    Chapitre {index + 1} :{" "}
+                    Constat d'état {index + 1} :{" "}
                     <Box
                       component="a"
                       href=""
