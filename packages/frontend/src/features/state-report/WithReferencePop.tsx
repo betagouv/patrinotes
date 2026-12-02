@@ -236,7 +236,6 @@ export const ButtonsSwitch = ({ isCustom }: { isCustom?: boolean }) => {
   );
 };
 
-
 const formErrorsNavigate: Partial<
   Record<keyof StateReportFormType, (args: { navigate: ReturnType<typeof routeApi.useNavigate> }) => void>
 > = {
@@ -312,9 +311,7 @@ const CreateButton = () => {
 
     if (!isDisabled && upTreeQuery.data) {
       const current = form.getValues();
-      const members = current.rapport_id
-        ? await rapportMembersQuery(current.rapport_id).execute()
-        : [];
+      const members = current.rapport_id ? await rapportMembersQuery(current.rapport_id).execute() : [];
       if (hasUpLeftForRapport(upTreeQuery.data, getRapportUpIds([...members, current]))) {
         setIsFinaliserModalOpen(true);
         return;
@@ -371,6 +368,24 @@ const CreateButton = () => {
 
 const contextFields = ["proprietaire", "proprietaire_email", "redacted_by", "date_visite", "nature_visite"];
 const generalFields = ["etat_general", "proportion_dans_cet_etat"];
+
+// a real button, so each field in error can be reached with Tab and activated with Enter or Space
+const ErrorLink = ({ onClick, children }: { onClick: () => void; children: React.ReactNode }) => (
+  <Typography
+    component="button"
+    type="button"
+    onClick={onClick}
+    sx={{
+      cursor: "pointer",
+      textDecoration: "underline",
+      textAlign: "left",
+      "::before": { color: "red" },
+    }}
+    className="fr-link fr-link--icon-left fr-icon-error-fill"
+  >
+    {children}
+  </Typography>
+);
 
 const FormErrorModal = ({
   formErrors,
@@ -450,13 +465,7 @@ const FormErrorModal = ({
                 <ul style={{ listStyleType: "none" }}>
                   {contextErrors.map((field) => (
                     <li key={field}>
-                      <Typography
-                        onClick={() => navigateToField(field)}
-                        sx={{ cursor: "pointer", textDecoration: "underline", "::before": { color: "red" } }}
-                        className="fr-link fr-link--icon-left fr-icon-error-fill"
-                      >
-                        {stateReportFieldLabels[field]}
-                      </Typography>
+                      <ErrorLink onClick={() => navigateToField(field)}>{stateReportFieldLabels[field]}</ErrorLink>
                     </li>
                   ))}
                 </ul>
@@ -470,13 +479,7 @@ const FormErrorModal = ({
                 <ul style={{ listStyleType: "none" }}>
                   {generalErrors.map((field) => (
                     <li key={field}>
-                      <Typography
-                        onClick={() => navigateToField(field)}
-                        sx={{ cursor: "pointer", textDecoration: "underline", "::before": { color: "red" } }}
-                        className="fr-link fr-link--icon-left fr-icon-error-fill"
-                      >
-                        {stateReportFieldLabels[field]}
-                      </Typography>
+                      <ErrorLink onClick={() => navigateToField(field)}>{stateReportFieldLabels[field]}</ErrorLink>
                     </li>
                   ))}
                 </ul>
@@ -490,13 +493,7 @@ const FormErrorModal = ({
                 <ul style={{ listStyleType: "none" }}>
                   {alertErrors.map(({ alert, errors }) => (
                     <li key={alert}>
-                      <Typography
-                        onClick={() => navigateToAlert(alert)}
-                        sx={{ cursor: "pointer", textDecoration: "underline", "::before": { color: "red" } }}
-                        className="fr-link fr-link--icon-left fr-icon-error-fill"
-                      >
-                        {alert}
-                      </Typography>
+                      <ErrorLink onClick={() => navigateToAlert(alert)}>{alert}</ErrorLink>
                     </li>
                   ))}
                 </ul>
