@@ -13,6 +13,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ServiceRouteImport } from './routes/service'
 import { Route as PolitiqueConfidentialiteRouteImport } from './routes/politique-confidentialite'
+import { Route as PlanDuSiteRouteImport } from './routes/plan-du-site'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as ConnexionRouteImport } from './routes/connexion'
@@ -61,6 +62,11 @@ const PolitiqueConfidentialiteRoute =
     path: '/politique-confidentialite',
     getParentRoute: () => rootRouteImport,
   } as any)
+const PlanDuSiteRoute = PlanDuSiteRouteImport.update({
+  id: '/plan-du-site',
+  path: '/plan-du-site',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
   id: '/mentions-legales',
   path: '/mentions-legales',
@@ -157,6 +163,7 @@ export interface FileRoutesByFullPath {
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/plan-du-site': typeof PlanDuSiteRoute
   '/politique-confidentialite': typeof PolitiqueConfidentialiteRoute
   '/service': typeof ServiceRoute
   '/accessibilite': typeof AccessibiliteLazyRoute
@@ -181,6 +188,7 @@ export interface FileRoutesByTo {
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/plan-du-site': typeof PlanDuSiteRoute
   '/politique-confidentialite': typeof PolitiqueConfidentialiteRoute
   '/service': typeof ServiceRoute
   '/accessibilite': typeof AccessibiliteLazyRoute
@@ -206,6 +214,7 @@ export interface FileRoutesById {
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/plan-du-site': typeof PlanDuSiteRoute
   '/politique-confidentialite': typeof PolitiqueConfidentialiteRoute
   '/service': typeof ServiceRoute
   '/accessibilite': typeof AccessibiliteLazyRoute
@@ -232,6 +241,7 @@ export interface FileRouteTypes {
     | '/connexion'
     | '/inscription'
     | '/mentions-legales'
+    | '/plan-du-site'
     | '/politique-confidentialite'
     | '/service'
     | '/accessibilite'
@@ -256,6 +266,7 @@ export interface FileRouteTypes {
     | '/connexion'
     | '/inscription'
     | '/mentions-legales'
+    | '/plan-du-site'
     | '/politique-confidentialite'
     | '/service'
     | '/accessibilite'
@@ -280,6 +291,7 @@ export interface FileRouteTypes {
     | '/connexion'
     | '/inscription'
     | '/mentions-legales'
+    | '/plan-du-site'
     | '/politique-confidentialite'
     | '/service'
     | '/accessibilite'
@@ -305,6 +317,7 @@ export interface RootRouteChildren {
   ConnexionRoute: typeof ConnexionRoute
   InscriptionRoute: typeof InscriptionRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
+  PlanDuSiteRoute: typeof PlanDuSiteRoute
   PolitiqueConfidentialiteRoute: typeof PolitiqueConfidentialiteRoute
   ServiceRoute: typeof ServiceRoute
   AccessibiliteLazyRoute: typeof AccessibiliteLazyRoute
@@ -357,6 +370,13 @@ declare module '@tanstack/react-router' {
       path: '/politique-confidentialite'
       fullPath: '/politique-confidentialite'
       preLoaderRoute: typeof PolitiqueConfidentialiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/plan-du-site': {
+      id: '/plan-du-site'
+      path: '/plan-du-site'
+      fullPath: '/plan-du-site'
+      preLoaderRoute: typeof PlanDuSiteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/mentions-legales': {
@@ -489,6 +509,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConnexionRoute: ConnexionRoute,
   InscriptionRoute: InscriptionRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
+  PlanDuSiteRoute: PlanDuSiteRoute,
   PolitiqueConfidentialiteRoute: PolitiqueConfidentialiteRoute,
   ServiceRoute: ServiceRoute,
   AccessibiliteLazyRoute: AccessibiliteLazyRoute,

@@ -47,6 +47,7 @@ const titles: [prefix: string, title: string][] = [
   ["/mentions-legales", "Mentions légales"],
   ["/politique-confidentialite", "Politique de confidentialité"],
   ["/cgu", "Conditions Générales d'Utilisation"],
+  ["/plan-du-site", "Plan du site"],
 ];
 
 const getTitle = (pathname: string) => {

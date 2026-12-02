@@ -107,6 +107,11 @@ const AppFooter = () => {
         <div className="fr-footer__bottom">
           <ul className="fr-footer__bottom-list">
             <li className="fr-footer__bottom-item">
+              <Link to="/plan-du-site" className="fr-footer__bottom-link">
+                Plan du site
+              </Link>
+            </li>
+            <li className="fr-footer__bottom-item">
               <Link to="/accessibilite" className="fr-footer__bottom-link">
                 Accessibilité: non conforme
               </Link>
