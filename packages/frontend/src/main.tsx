@@ -17,7 +17,8 @@ import MuiDsfrThemeProvider from "@codegouvfr/react-dsfr/mui";
 import { TanStackDevtools } from "@tanstack/react-devtools";
 import { Buffer } from "buffer";
 import { ServiceSelection } from "./features/UdapSelection";
-import { MatomoProvider, createInstance } from "@datapunt/matomo-tracker-react";
+import { MatomoProvider } from "@datapunt/matomo-tracker-react";
+import { matomoInstance } from "./features/matomo";
 
 globalThis.Buffer = Buffer;
 if ("serviceWorker" in navigator) {
@@ -128,12 +129,6 @@ const WithPowersync = ({ children }: PropsWithChildren) => {
 
   return <PowerSyncContext.Provider value={powerSyncDb}>{children}</PowerSyncContext.Provider>;
 };
-
-const matomoInstance = createInstance({
-  urlBase: "https://stats.beta.gouv.fr/",
-  siteId: 123,
-  linkTracking: false,
-});
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

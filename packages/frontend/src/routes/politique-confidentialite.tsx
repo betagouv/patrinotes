@@ -264,8 +264,9 @@ const PolitiqueConfidentialite = () => {
       <Typography variant="body1">
         Patrinotes ne dépose aucun témoin de connexion ou traceurs. Le produit numérique utilise uniquement Matomo, un
         outil de mesure d'audience configuré en mode "exempté" et qui ne nécessite pas le recueil du consentement
-        conformément aux recommandations de la CNIL. Vous souhaitez tout de même vous désengager de Matomo ? Suivez
-        cette procédure :{" "}
+        conformément aux recommandations de la CNIL. Matomo est utilisé sans cookie ; seuls le type de page consultée
+        (sans identifiant de dossier ni de compte) et les clics vers des sites externes sont mesurés. Vous souhaitez
+        tout de même vous désengager de Matomo ? Suivez cette procédure :{" "}
         <a
           className="fr-link"
           target="_blank"

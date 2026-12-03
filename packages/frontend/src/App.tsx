@@ -3,6 +3,7 @@ import { useAuthContext } from "./contexts/AuthContext";
 import { routeTree } from "./routeTree.gen";
 import "./features/polyfill";
 import useMatomo from "@datapunt/matomo-tracker-react/lib/useMatomo";
+import { trackPageViews } from "./features/matomo";
 
 export const App = () => {
   const { enableLinkTracking } = useMatomo();
@@ -16,6 +17,8 @@ const router = createRouter({
   scrollToTopSelectors: [".MuiBox-root"],
   scrollRestoration: true,
 });
+
+trackPageViews(router);
 
 declare module "@tanstack/react-router" {
   interface Register {
