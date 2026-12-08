@@ -26,6 +26,9 @@ const regionCodes: Record<string, string> = {
   Mayotte: "976",
 };
 
+// Services de l'équipe (DGPA, Service du Numérique) : leurs comptes ne sont pas des agents utilisateurs.
+export const INTERNAL_SERVICE_IDS = ["dgpa", "snum"];
+
 export const statsPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
   fastify.get(
     "/public",
@@ -44,6 +47,8 @@ export const statsPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
             sentConstats: Type.Number(),
             sentReports: Type.Number(),
             totalUsers: Type.Number(),
+            agentUsers: Type.Number(),
+            authorizedAgents: Type.Number(),
             usersWithNoDocuments: Type.Number(),
             activeUsersInPeriod: Type.Number(),
             deployedUdapCount: Type.Number(),
@@ -69,6 +74,8 @@ export const statsPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
         sentConstatsResult,
         sentReportsResult,
         totalUsersResult,
+        agentUsersResult,
+        authorizedAgentsResult,
         usersWithNoDocumentsResult,
         activeUsersResult,
         deployedUdapResult,
@@ -103,6 +110,30 @@ export const statsPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
           .executeTakeFirst(),
 
         db.selectFrom("user").select(db.fn.countAll<number>().as("count")).executeTakeFirst(),
+
+        // Comptes créés, hors comptes de l'équipe
+        db
+          .selectFrom("user")
+          .where((eb) => eb.or([eb("service_id", "is", null), eb("service_id", "not in", INTERNAL_SERVICE_IDS)]))
+          .select(db.fn.countAll<number>().as("count"))
+          .executeTakeFirst(),
+
+        // Adresses autorisées (liste blanche), hors adresses des comptes de l'équipe
+        db
+          .selectFrom("whitelist")
+          .where((eb) =>
+            eb.not(
+              eb.exists(
+                eb
+                  .selectFrom("user")
+                  .where("user.service_id", "in", INTERNAL_SERVICE_IDS)
+                  .where(sql<boolean>`lower("user".email) = lower(whitelist.email)`)
+                  .select("user.id"),
+              ),
+            ),
+          )
+          .select(db.fn.countAll<number>().as("count"))
+          .executeTakeFirst(),
 
         db
           .selectFrom("user")
@@ -195,6 +226,8 @@ export const statsPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
         sentConstats: Number(sentConstatsResult?.count ?? 0),
         sentReports: Number(sentReportsResult?.count ?? 0),
         totalUsers: Number(totalUsersResult?.count ?? 0),
+        agentUsers: Number(agentUsersResult?.count ?? 0),
+        authorizedAgents: Number(authorizedAgentsResult?.count ?? 0),
         usersWithNoDocuments: Number(usersWithNoDocumentsResult?.count ?? 0),
         activeUsersInPeriod: Number(activeUsersResult?.count ?? 0),
         deployedUdapCount: Number(deployedUdapResult?.count ?? 0),

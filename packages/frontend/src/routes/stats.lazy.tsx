@@ -154,6 +154,8 @@ const StatsPage = () => {
         sentConstats: number;
         sentReports: number;
         totalUsers: number;
+        agentUsers: number;
+        authorizedAgents: number;
         usersWithNoDocuments: number;
         activeUsersInPeriod: number;
         deployedUdapCount: number;
@@ -405,8 +407,8 @@ const StatsPage = () => {
                 <KpiCard label="Départements déployés en UDAP" value={deployedUdapCount} />
                 <KpiCard label="Régions déployées en CRMH" value={deployedCrmhCount} />
                 <KpiCard
-                  label="Part d'utilisateurs sur l'ensemble des agents (1102)"
-                  value={formatPercent(totalUsers, 1102)}
+                  label={`Part d'agents ayant créé un compte sur l'ensemble des agents autorisés (${data.agentUsers} sur ${data.authorizedAgents})`}
+                  value={formatPercent(data.agentUsers, data.authorizedAgents)}
                 />
               </Box>
             </Stack>
