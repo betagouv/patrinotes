@@ -1,19 +1,9 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
-import { mockServices, mockUsers, signup } from "./utils";
+import { apiSignIn, mockServices, mockUsers, signup } from "./utils";
 import { resetDatabase } from "./setup";
 import { db } from "../packages/backend/src/db/db";
 
 const BACKEND_URL = `http://localhost:${process.env.BACKEND_PORT}`;
-
-const login = async (user: (typeof mockUsers)[number]) => {
-  const resp = await fetch(`${BACKEND_URL}/api/login-user`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: user.email, password: user.password }),
-  });
-  const data = (await resp.json()) as { accessToken: string; user: { id: string } };
-  return { token: data.accessToken, id: data.user.id };
-};
 
 type Op = { id: string; type: string; op: "PUT" | "PATCH" | "DELETE"; data?: Record<string, unknown> };
 
@@ -45,7 +35,9 @@ test.describe.serial("Sync (upload-data) access control", () => {
       await context.close();
     }
 
-    [a, b, c] = await Promise.all(mockUsers.map(login));
+    const sessions = [];
+    for (const user of mockUsers) sessions.push(await apiSignIn(user));
+    [a, b, c] = sessions.map((session) => ({ token: session.accessToken, id: session.user.id }));
   });
 
   test.afterAll(async () => {

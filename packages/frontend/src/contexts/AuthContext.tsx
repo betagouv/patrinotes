@@ -72,7 +72,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
     apiStore.expiresAt = values.expiresAt;
     apiStore.refreshToken = values.refreshToken;
     apiStore.user = values.user as AuthUser;
-    apiStore.save().then(() => console.log("auth saved to storage", new Date(Number(apiStore.expiresAt!))));
+    return apiStore.save();
   };
 
   const value = {
@@ -194,9 +194,10 @@ type AuthContextProps = {
     refreshToken: string | null;
     user: AuthUser | null;
   };
+  /** Resolves once the session is persisted. */
   setAuth: (
     dataOrCallback: AuthContextProps["auth"] | ((old: AuthContextProps["auth"]) => AuthContextProps["auth"]),
-  ) => void;
+  ) => Promise<void> | void;
 };
 
 // type AuthUser = Omit<RouterOutputs<"/api/authenticate">["user"], "service"> & {

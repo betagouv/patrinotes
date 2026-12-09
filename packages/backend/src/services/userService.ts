@@ -1,15 +1,8 @@
-import { addDays } from "date-fns";
 import { Database, db } from "../db/db";
 
 import { makeDebug } from "../features/debug";
 import { AppError } from "../features/errors";
-import crypto from "crypto";
-import { sendPasswordResetMail } from "../features/mail";
-import { Selectable } from "kysely";
-import { adminAuthApi } from "../features/auth/keycloak";
 import { transactions } from "../db/schema";
-import { normalizeEmail } from "../features/email";
-import { assertPasswordIsStrongEnough } from "../features/passwordPolicy";
 
 const debug = makeDebug("user_service");
 export class UserService {
@@ -53,95 +46,5 @@ export class UserService {
 
     return { message: "Le service a été changé avec succès" };
   }
-
-  async generateResetLink(email: string) {
-    const userResults = await db
-      .selectFrom("internal_user")
-      .where("email", "=", normalizeEmail(email))
-      .selectAll()
-      .execute();
-    const user = userResults[0];
-    // Same answer whether the address has an account or not, so the form cannot tell which addresses exist (SEC-13).
-    if (!user?.id) return { message: RESET_LINK_SENT_MESSAGE };
-
-    const temporaryLink = crypto.randomUUID();
-    const temporaryLinkExpiresAt = addDays(new Date(), 1).toISOString();
-
-    const encryptedLink = sha256(temporaryLink);
-
-    await db
-      .updateTable("internal_user")
-      .set({ temporaryLink: encryptedLink, temporaryLinkExpiresAt })
-      .where("id", "=", user.id)
-      .execute();
-
-    await sendPasswordResetMail({ email: user.email, temporaryLink });
-
-    return { message: RESET_LINK_SENT_MESSAGE };
-  }
-
-  async resetPassword({ temporaryLink, newPassword }: { temporaryLink: string; newPassword: string }) {
-    assertPasswordIsStrongEnough(newPassword);
-
-    // Links sent before the switch to SHA-256 were stored as MD5: still accepted while they are valid (24 h).
-    // The MD5 fallback can be removed one day after this version is deployed.
-    const acceptedHashes = [sha256(temporaryLink), md5(temporaryLink)];
-
-    const userResults = await db
-      .selectFrom("internal_user")
-      .where("temporaryLink", "in", acceptedHashes)
-      .selectAll()
-      .execute();
-    const user = userResults[0];
-
-    await assertLinkIsValid(user, acceptedHashes);
-
-    // exact: Keycloak's email search is a substring search otherwise, and could return another account first
-    const userKeycloakId = await adminAuthApi<Array<{ id: string }>>("/users", {
-      method: "GET",
-      query: { email: user!.email, exact: true },
-    }).then((res) => res[0]?.id);
-    if (!userKeycloakId) {
-      throw new AppError(403, "Le lien est invalide");
-    }
-
-    await adminAuthApi("/users/" + userKeycloakId + "/reset-password", {
-      method: "PUT",
-      body: { value: newPassword, type: "password", temporary: false },
-    });
-    await db
-      .updateTable("internal_user")
-      .set({ temporaryLink: null, temporaryLinkExpiresAt: null })
-      .where("id", "=", user!.id)
-      .execute();
-
-    return { message: "Votre mot de passe a été modifié avec succès." };
-  }
 }
 
-export const RESET_LINK_SENT_MESSAGE = "Si un compte existe pour cette adresse, un courriel vient d'être envoyé.";
-
-const md5 = (data: string) => crypto.createHash("md5").update(data).digest("hex");
-const sha256 = (data: string) => crypto.createHash("sha256").update(data).digest("hex");
-
-const assertLinkIsValid = async (
-  user: Selectable<Database["internal_user"]> | undefined,
-  acceptedHashes: string[],
-) => {
-  if (!user) {
-    throw new AppError(403, "Le lien est invalide");
-  }
-
-  if (!user.temporaryLink || !user.temporaryLinkExpiresAt) {
-    throw new AppError(403, "Le lien est invalide");
-  }
-
-  const expiresAt = new Date(user.temporaryLinkExpiresAt);
-  if (expiresAt < new Date()) {
-    throw new AppError(403, "Le lien est expiré");
-  }
-
-  if (!acceptedHashes.includes(user.temporaryLink)) {
-    throw new AppError(403, "Le lien est invalide");
-  }
-};

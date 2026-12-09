@@ -59,4 +59,7 @@ export type Database = {
   monument_alert: Kyselify<typeof tables.monumentAlert>;
   monument_alert_attachment: Kyselify<typeof tables.monumentAlertAttachment>;
   monument_correction: Kyselify<typeof tables.monumentCorrection>;
+  auth_session: Kyselify<typeof tables.authSession>;
+  login_challenge: Kyselify<typeof tables.loginChallenge>;
+  oidc_login_state: Kyselify<typeof tables.oidcLoginState>;
 };

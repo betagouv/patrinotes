@@ -12,7 +12,8 @@
     "import-pop": "vite-node ./src/features/data/pop.ts --standalone",
     "check": "tsc --noEmit",
     "test": "vitest",
-    "drizzle": "drizzle-kit"
+    "drizzle": "drizzle-kit",
+    "auth:generate-key": "vite-node ./scripts/generate-auth-key.ts"
   },
   "exports": {
     ".": "./src/router.ts"
@@ -24,7 +25,6 @@
     "@patrinotes/pdf": "workspace:*",
     "@types/better-sqlite3": "^7.6.9",
     "@types/debug": "^4.1.12",
-    "@types/jsonwebtoken": "^9.0.6",
     "@types/node": "^22.20.5",
     "@types/nodemailer": "^8.0.2",
     "@types/react": "^18.2.64",
@@ -57,8 +57,7 @@
     "dotenv": "^16.4.5",
     "dotenv-expand": "^11.0.6",
     "fastify": "^5.12.8",
-    "jsonwebtoken": "^9.0.2",
-    "jwks-rsa": "^3.2.0",
+    "jose": "^5.10.0",
     "kysely": "^0.28.17",
     "nodemailer": "^10.6.1",
     "ofetch": "^1.4.1",

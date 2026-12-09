@@ -1,321 +1,328 @@
-import { FetchError, ofetch } from "ofetch";
-import { ENV, isDev } from "../envVars";
 import { Static, Type } from "@sinclair/typebox";
-import jwt from "jsonwebtoken";
-import jwks from "jwks-rsa";
-import { db } from "../db/db";
-import { serviceTSchema } from "../routes/staticDataRoutes";
-import { createUserTSchema, loginTSchema } from "../routes/authRoutes";
-import { adminAuthApi, getKeycloakAdminTokens } from "../features/auth/keycloak";
-import { AppError } from "../features/errors";
-import { getServices } from "./services";
-import { AuthUser } from "../routes/authMiddleware";
-import { makeDebug } from "../features/debug";
+import { jwtVerify, SignJWT } from "jose";
 import { v7 } from "uuid";
-import { omit } from "pastable";
 import { sql } from "kysely";
+import { db } from "../db/db";
+import { ENV, isDev } from "../envVars";
+import { verifyAccessToken } from "../features/auth/accessTokens";
+import {
+  isLegacyKeycloakEnabled,
+  redeemLegacyRefreshToken,
+  verifyLegacyAccessToken,
+} from "../features/auth/legacyKeycloak";
+import { requestMagicLink, verifyMagicLink } from "../features/auth/magicLink";
 import { maskEmail, normalizeEmail } from "../features/email";
-import { assertPasswordIsStrongEnough } from "../features/passwordPolicy";
-const debug = makeDebug("auth-service");
-const authFullUrl = `${ENV.VITE_AUTH_URL}/realms/${ENV.VITE_AUTH_REALM}`;
+import {
+  getProConnectAuthorizationUrl,
+  getProConnectLogoutUrl,
+  handleProConnectCallback,
+  isProConnectEnabled,
+} from "../features/auth/proconnect";
+import {
+  createSession,
+  isSessionActive,
+  isSessionRefreshToken,
+  refreshSession,
+  revokeSessionByRefreshToken,
+  SessionProvider,
+} from "../features/auth/sessions";
+import { makeDebug } from "../features/debug";
+import { AppError } from "../features/errors";
+import type { completeSignupTSchema } from "../routes/authRoutes";
+import { serviceTSchema } from "../routes/staticDataRoutes";
+import { getServices } from "./services";
 
-const jwksClient = jwks({
-  jwksUri: `${authFullUrl}/protocol/openid-connect/certs`,
-  cache: true,
-});
+const debug = makeDebug("auth-service");
+
+const SIGNUP_TOKEN_AUDIENCE = "patrinotes-signup";
+
+/** Identity verified by ProConnect or by email, for an agent who has no account yet. */
+type SignupClaims = {
+  email: string;
+  givenName: string | null;
+  usualName: string | null;
+  provider: Exclude<SessionProvider, "keycloak">;
+  proconnectSub?: string;
+  idToken?: string;
+};
+
+const signupSecret = () => new TextEncoder().encode(ENV.JWT_SECRET);
 
 export class AuthService {
-  async checkToken(token: string) {
-    const decoded = jwt.decode(token, { complete: true });
-    const key = await getKey(decoded!.header);
-    return jwt.verify(token, key, {
-      algorithms: ["RS256"],
-      issuer: `${ENV.VITE_AUTH_URL}/realms/${ENV.VITE_AUTH_REALM}`,
-      audience: "account",
-    }) as Promise<jwt.JwtPayload & ExtraTokenInfo>;
+  getAuthConfig() {
+    return { proconnect: isProConnectEnabled() };
   }
 
-  async refreshToken(refreshToken: string) {
-    let keycloakTokens: Static<typeof keycloakTokenResponseTSchema>;
-    try {
-      keycloakTokens = await authApi<Static<typeof keycloakTokenResponseTSchema>>("/protocol/openid-connect/token", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-        body: new URLSearchParams({
-          grant_type: "refresh_token",
-          client_id: ENV.VITE_AUTH_CLIENT_ID,
-          refresh_token: refreshToken,
-          client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
-          client_assertion: getClientAssertion(),
-        }).toString(),
-      });
-    } catch (error) {
-      if (error instanceof FetchError) {
-        debug("refresh token rejected", error.data?.error, error.data?.error_description);
-        throw new AppError(401, "Session expirée, veuillez vous reconnecter");
-      }
-      throw error;
+  // --- ProConnect ---------------------------------------------------------------------------------
+
+  async getProConnectAuthorizationUrl() {
+    return getProConnectAuthorizationUrl();
+  }
+
+  async proConnectCallback(params: { code: string; state: string }) {
+    const identity = await handleProConnectCallback(params);
+
+    const user = (await findUserByProConnectSub(identity.sub)) ?? (await findUserByEmail(identity.email));
+
+    if (user) {
+      await linkProConnectSub(user.id, user.email, identity.sub);
+      return this.loggedIn(user, "proconnect", identity.idToken);
     }
 
-    const user = await this.getUserFromToken(keycloakTokens.access_token);
-    // the Keycloak session is valid but the account no longer exists here: 401 logs the device out
-    if (!user) throw new AppError(401, "Session expirée, veuillez vous reconnecter");
-
-    return {
-      accessToken: keycloakTokens.access_token,
-      refreshToken: keycloakTokens.refresh_token,
-      expiresAt: get80PercentOfTokenLifespan(Number(keycloakTokens.expires_in)).toString(),
-      user,
-    };
+    return this.signupRequired({
+      email: identity.email,
+      givenName: identity.givenName,
+      usualName: identity.usualName,
+      provider: "proconnect",
+      proconnectSub: identity.sub,
+      idToken: identity.idToken,
+    });
   }
+
+  // --- Magic link ---------------------------------------------------------------------------------
+
+  async requestMagicLink(email: string) {
+    const existing = await findUserByEmail(email);
+    if (!existing) await assertEmailInWhitelist(email);
+
+    await requestMagicLink(email);
+    return { message: "Un courriel de connexion vous a été envoyé." };
+  }
+
+  async verifyMagicLink(input: { token: string } | { email: string; code: string }) {
+    const email = await verifyMagicLink(input);
+
+    const user = await findUserByEmail(email);
+    if (user) return this.loggedIn(user, "magic_link");
+
+    return this.signupRequired({ email, givenName: null, usualName: null, provider: "magic_link" });
+  }
+
+  // --- First sign-in: the agent completes their profile ------------------------------------------
 
   /**
-   * Logout: revokes the refresh token at Keycloak. It is an offline token (scope offline_access), valid for weeks:
-   * revoking it ends the offline session, so a copy of it left on the device can no longer be used (SEC-10).
-   * Never fails: an unknown or already revoked token is not an error for the agent leaving.
+   * ProConnect sent an email no account has (alias, other address): the agent proves they own the
+   * address of their existing account with an emailed code, and the ProConnect identity is bound to it.
    */
-  async revokeRefreshToken(refreshToken: string) {
-    try {
-      await authApi("/protocol/openid-connect/revoke", {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          token: refreshToken,
-          token_type_hint: "refresh_token",
-          client_id: ENV.VITE_AUTH_CLIENT_ID,
-          client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
-          client_assertion: getClientAssertion(),
-        }).toString(),
-      });
-      return { revoked: true };
-    } catch (error) {
-      if (error instanceof FetchError) {
-        debug("refresh token revocation refused", error.status, error.data?.error, error.data?.error_description);
-        return { revoked: false };
-      }
-      throw error;
+  async linkExistingAccount(body: { signupToken: string; email: string; code: string }) {
+    const claims = await verifySignupToken(body.signupToken);
+    if (claims.provider !== "proconnect" || !claims.proconnectSub) {
+      throw new AppError(400, "Seule une connexion ProConnect peut être rattachée à un compte existant");
     }
+
+    const email = await verifyMagicLink({ email: body.email, code: body.code });
+    const user = await findUserByEmail(email);
+    if (!user) throw new AppError(404, "Aucun compte Patrinotes n'utilise ce courriel");
+
+    debug("linking proconnect identity", maskEmail(claims.email), "to the account of", maskEmail(user.email));
+    await linkProConnectSub(user.id, user.email, claims.proconnectSub);
+    return this.loggedIn(user, "proconnect", claims.idToken);
   }
 
-  async getUserFromToken(token: string) {
-    const checked = await this.checkToken(token);
-    const user = await db
-      .selectFrom("user")
-      .where("email", "=", normalizeEmail(checked.email!))
-      .selectAll()
-      .executeTakeFirst();
+  async completeSignup(body: Static<(typeof completeSignupTSchema)["body"]>) {
+    const claims = await verifySignupToken(body.signupToken);
+    if (!body.cgu) throw new AppError(400, "Vous devez accepter les conditions générales d'utilisation");
 
-    if (!user) return null;
-    return populateService(user);
+    // already created meanwhile (double submit, other tab): just sign in
+    const existing = await findUserByEmail(claims.email);
+    if (existing) return this.loggedIn(existing, claims.provider, claims.idToken);
+
+    await assertEmailInWhitelist(claims.email);
+
+    debug("creating user", maskEmail(claims.email), claims.provider);
+    const userId = v7();
+    await db.transaction().execute(async (tx) => {
+      await tx
+        .insertInto("user")
+        .values({ id: userId, name: body.name, service_id: body.service_id, email: claims.email, job: body.job })
+        .execute();
+      await tx
+        .insertInto("internal_user")
+        .values({
+          id: v7(),
+          userId,
+          email: claims.email,
+          newsletter: body.newsletter,
+          role: "user",
+          proconnect_sub: claims.proconnectSub ?? null,
+          // proof of consent (RGPD): when the terms of use were accepted
+          cgu_accepted_at: new Date().toISOString(),
+        })
+        .execute();
+    });
+
+    await getServices().user.changeService(userId, body.service_id);
+
+    const user = (await findUserById(userId))!;
+    return this.loggedIn(user, claims.provider, claims.idToken);
+  }
+
+  // --- Session lifecycle -----------------------------------------------------------------------
+
+  async refreshToken(refreshToken: string) {
+    if (isSessionRefreshToken(refreshToken)) {
+      const { userId, ...tokens } = await refreshSession(refreshToken);
+      const user = await findUserById(userId);
+      if (!user) throw new AppError(401, "Session expirée, veuillez vous reconnecter");
+      return { ...tokens, user };
+    }
+
+    // TEMPORARY: a session opened with Keycloak, migrated to our own session
+    if (isLegacyKeycloakEnabled()) {
+      const email = await redeemLegacyRefreshToken(refreshToken);
+      const user = email ? await findUserByEmail(email) : null;
+      if (user) {
+        debug("migrating keycloak session", maskEmail(user.email));
+        const tokens = await createSession({ user, provider: "keycloak" });
+        return { ...tokens, user };
+      }
+    }
+
+    throw new AppError(401, "Session expirée, veuillez vous reconnecter");
+  }
+
+  async logout(refreshToken: string) {
+    const revoked = await revokeSessionByRefreshToken(refreshToken);
+    if (!revoked?.idToken || !isProConnectEnabled()) return { proConnectLogoutUrl: null };
+    return { proConnectLogoutUrl: await getProConnectLogoutUrl(revoked.idToken) };
+  }
+
+  /** Used by the auth middleware on every request. */
+  async getUserFromToken(token: string) {
+    try {
+      const claims = await verifyAccessToken(token);
+      if (!(await isSessionActive(claims.sid))) return null;
+      return findUserById(claims.sub);
+    } catch (error) {
+      // TEMPORARY: access tokens issued by Keycloak before the migration (they expire within the hour)
+      const legacyEmail = await verifyLegacyAccessToken(token);
+      if (legacyEmail) return findUserByEmail(legacyEmail);
+      throw error;
+    }
   }
 
   async getUserCreatedAt(userId: string) {
-    return getUserCreatedAt(userId);
+    const internalUser = await db
+      .selectFrom("internal_user")
+      .select("createdAt")
+      .where("userId", "=", userId)
+      .executeTakeFirst();
+    return internalUser?.createdAt ?? null;
   }
 
-  async loginUser(rawUserData: Static<typeof loginTSchema.body>) {
-    const userData = { ...rawUserData, email: normalizeEmail(rawUserData.email) };
-    try {
-      const keycloakTokens = await authApi<Static<typeof keycloakTokenResponseTSchema>>(
-        "/protocol/openid-connect/token",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
-          },
-          body: new URLSearchParams({
-            grant_type: "password",
-            client_id: ENV.VITE_AUTH_CLIENT_ID,
-            client_secret: ENV.AUTH_CLIENT_SECRET,
-            username: userData.email,
-            password: userData.password,
-            scope: "offline_access",
-            client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
-            client_assertion: getClientAssertion(),
-          }).toString(),
-        },
-      );
+  // --- helpers -----------------------------------------------------------------------------------
 
-      const user = await db.selectFrom("user").where("email", "=", userData.email).selectAll().executeTakeFirst();
-      // Keycloak accepted the password but the account has no row here
-      if (!user) throw new AppError(403, "Aucun compte Patrinotes n'est associé à cette adresse");
-      return {
-        accessToken: keycloakTokens.access_token,
-        refreshToken: keycloakTokens.refresh_token,
-        expiresAt: get80PercentOfTokenLifespan(Number(keycloakTokens.expires_in)).toString(),
-        user: await populateService(user),
-      };
-    } catch (error) {
-      if (error instanceof FetchError) {
-        // the error carries the request options (password): log only Keycloak's answer
-        console.log("[auth] login refused by Keycloak", error.status, error.data?.error, error.data?.error_description);
-        throw convertFetchErrorToAppError(error);
-      }
-      throw error;
-    }
+  private async loggedIn(user: PopulatedUser, provider: SessionProvider, idToken?: string | null) {
+    const tokens = await createSession({ user, provider, idToken });
+    return { status: "logged-in" as const, ...tokens, user };
   }
 
-  async createUser(rawUserData: Static<typeof createUserTSchema.body>) {
-    const userData = { ...rawUserData, email: normalizeEmail(rawUserData.email) };
-    // pass the raw input so a refusal logs exactly what the user typed
-    await assertEmailInWhitelist(rawUserData.email);
-    assertPasswordIsStrongEnough(userData.password);
-    try {
-      await adminAuthApi("/users", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: {
-          username: userData.name,
-          email: userData.email,
-          firstName: userData.name,
-          enabled: true,
-          credentials: [
-            {
-              type: "password",
-              value: userData.password,
-              temporary: false,
-            },
-          ],
-        },
-      });
-      debug("user created in keycloak, creating in local db");
+  private async signupRequired(claims: SignupClaims) {
+    // Checked here too, so a non-authorized agent is told before filling the form. Except after a
+    // ProConnect sign-in: an existing agent whose ProConnect address differs from their account's must
+    // still reach the page to link that account (creating a new one stays refused).
+    const canCreateAccount = await isEmailWhitelisted(claims.email);
+    if (!canCreateAccount && claims.provider !== "proconnect") await assertEmailInWhitelist(claims.email);
 
-      const keycloakUser = await adminAuthApi<Array<{ id: string }>>("/users", {
-        method: "GET",
-        query: {
-          email: userData.email,
-        },
-      }).then((users) => users[0]);
+    const signupToken = await new SignJWT({ ...claims })
+      .setProtectedHeader({ alg: "HS256" })
+      .setAudience(SIGNUP_TOKEN_AUDIENCE)
+      .setIssuedAt()
+      .setExpirationTime("30m")
+      .sign(signupSecret());
 
-      debug("fetched keycloak user", keycloakUser?.id);
-
-      const existingUser = await db
-        .selectFrom("user")
-        .where("email", "=", userData.email)
-        .selectAll()
-        .executeTakeFirst();
-
-      const userId = existingUser?.id || v7();
-      const user = await db.transaction().execute(async (tx) => {
-        const userPayload = {
-          id: userId,
-          name: userData.name,
-          service_id: userData.service_id,
-          email: userData.email,
-          job: userData.job,
-        };
-
-        const internalUserPayload = {
-          id: v7(),
-          userId,
-          email: userData.email,
-          newsletter: userData.newsletter,
-          role: "user",
-          // proof of consent (RGPD): when the terms of use were accepted
-          ...(userData.cgu ? { cgu_accepted_at: new Date().toISOString() } : {}),
-        };
-
-        if (existingUser) {
-          const u = await tx
-            .updateTable("user")
-            .set(omit(userPayload, ["id"]))
-            .where("id", "=", existingUser.id)
-            .returningAll()
-            .executeTakeFirstOrThrow();
-
-          await tx
-            .updateTable("internal_user")
-            .set(omit(internalUserPayload, ["id"]))
-            .where("userId", "=", existingUser.id)
-            .execute();
-
-          return u;
-        }
-
-        const u = await tx.insertInto("user").values(userPayload).returningAll().executeTakeFirstOrThrow();
-        await tx.insertInto("internal_user").values(internalUserPayload).execute();
-
-        return u;
-      });
-
-      debug("user created in local db", user.id);
-
-      await getServices().user.changeService(user.id, user.service_id);
-      debug("user service changed", user.id, user.service_id);
-      return this.loginUser({ email: userData.email, password: userData.password });
-    } catch (error) {
-      if (error instanceof FetchError) {
-        // the error carries the request options (password, email): log only Keycloak's answer
-        console.log("[auth] user creation refused by Keycloak", error.status, error.data?.errorMessage ?? error.data?.error);
-        throw new AppError(error.status || 500, `Authentication error: ${error.data?.errorMessage || error.message}`);
-      }
-      throw error;
-    }
+    return {
+      status: "signup-required" as const,
+      signupToken,
+      email: claims.email,
+      givenName: claims.givenName,
+      usualName: claims.usualName,
+      provider: claims.provider,
+      canCreateAccount,
+    };
   }
 }
+
+type PopulatedUser = NonNullable<Awaited<ReturnType<typeof findUserById>>>;
+
+const verifySignupToken = async (signupToken: string) => {
+  try {
+    const { payload } = await jwtVerify(signupToken, signupSecret(), { audience: SIGNUP_TOKEN_AUDIENCE });
+    return payload as unknown as SignupClaims;
+  } catch {
+    throw new AppError(401, "La demande d'inscription a expiré, veuillez vous reconnecter");
+  }
+};
 
 const populateService = async <T extends { service_id: string }>(user: T) => {
   const service = await db.selectFrom("service").where("id", "=", user.service_id).selectAll().executeTakeFirst();
   return { ...user, service: service! };
 };
 
-const getUserCreatedAt = async (userId: string) => {
+const findUserById = async (id: string) => {
+  const user = await db.selectFrom("user").where("id", "=", id).selectAll().executeTakeFirst();
+  return user ? populateService(user) : null;
+};
+
+const findUserByEmail = async (email: string) => {
+  const user = await db
+    .selectFrom("user")
+    .where((eb) => eb(eb.fn("lower", ["email"]), "=", normalizeEmail(email)))
+    .selectAll()
+    .executeTakeFirst();
+  return user ? populateService(user) : null;
+};
+
+const findUserByProConnectSub = async (sub: string) => {
   const internalUser = await db
     .selectFrom("internal_user")
-    .select("createdAt")
-    .where("userId", "=", userId)
+    .where("proconnect_sub", "=", sub)
+    .select("userId")
     .executeTakeFirst();
-  return internalUser?.createdAt ?? null;
+  return internalUser ? findUserById(internalUser.userId) : null;
 };
 
-const getClientAssertion = () => {
-  return jwt.sign(
-    {
-      iss: ENV.VITE_AUTH_CLIENT_ID,
-      sub: ENV.VITE_AUTH_CLIENT_ID,
-      aud: `${ENV.VITE_AUTH_URL}/realms/${ENV.VITE_AUTH_REALM}`,
-      exp: Math.floor(Date.now() / 1000) + 30,
-      jti: crypto.randomUUID(),
-    },
-    ENV.AUTH_CLIENT_SECRET,
-    { algorithm: "HS256" },
-  );
+/** Remember the ProConnect identity, so a later change of email at ProConnect keeps the account. */
+const linkProConnectSub = async (userId: string, email: string, sub: string) => {
+  const internalUser = await db
+    .selectFrom("internal_user")
+    .where("userId", "=", userId)
+    .select(["id", "proconnect_sub"])
+    .executeTakeFirst();
+
+  if (!internalUser) {
+    await db.insertInto("internal_user").values({ id: v7(), userId, email, role: "user", proconnect_sub: sub }).execute();
+    return;
+  }
+  if (internalUser.proconnect_sub === sub) return;
+  if (internalUser.proconnect_sub) {
+    // the account was bound to another ProConnect identity carrying the same email
+    debug("proconnect sub changed for", maskEmail(email));
+  }
+  await db.updateTable("internal_user").set({ proconnect_sub: sub }).where("id", "=", internalUser.id).execute();
 };
 
-const getKey = async (header: jwt.JwtHeader) => {
-  return new Promise<string>((resolve, reject) => {
-    jwksClient.getSigningKey(header.kid, (err, key) => {
-      if (err) {
-        return reject(err);
-      }
-      const signingKey = key!.getPublicKey();
-      resolve(signingKey);
-    });
-  });
+const isEmailWhitelisted = async (email: string) => {
+  if (isDev) return true;
+
+  const whitelist = await db
+    .selectFrom("whitelist")
+    .where(sql`lower(trim(email))`, "=", normalizeEmail(email))
+    .selectAll()
+    .executeTakeFirst();
+  return !!whitelist;
 };
 
-export const get80PercentOfTokenLifespan = (expiresIn: number) => Date.now() + expiresIn * 0.8 * 1000;
-
-type ExtraTokenInfo = {
-  name: string;
-  email: string;
-  preferred_username: string;
+const assertEmailInWhitelist = async (email: string) => {
+  if (!(await isEmailWhitelisted(email))) {
+    // masked: enough to spot a typo, a stray space or a wrong domain without writing the address in the logs
+    console.warn(`[auth] sign-in refused: email not in whitelist: "${maskEmail(email)}"`);
+    throw new AppError(
+      403,
+      "Votre courriel n'est pas autorisé à accéder à cette application.\nVous pouvez écrire à contact@patrinotes.beta.gouv.fr.",
+    );
+  }
 };
-
-export const keycloakTokenResponseTSchema = Type.Object({
-  access_token: Type.String(),
-  expires_in: Type.String(),
-  refresh_token: Type.String(),
-  refresh_expires_in: Type.String(),
-  token_type: Type.String(),
-  session_state: Type.String(),
-  scope: Type.String(),
-  id_token: Type.String(),
-});
 
 export const userTSchema = Type.Object({
   id: Type.String(),
@@ -324,41 +331,3 @@ export const userTSchema = Type.Object({
   service: serviceTSchema,
   job: Type.Union([Type.String(), Type.Null()]),
 });
-
-export const authApi = ofetch.create({
-  baseURL: authFullUrl,
-});
-
-const assertEmailInWhitelist = async (email: string) => {
-  if (isDev) return;
-
-  const whitelistResults = await db
-    .selectFrom("whitelist")
-    .where(sql`lower(trim(email))`, "=", normalizeEmail(email))
-    .selectAll()
-    .execute();
-  const whitelist = whitelistResults[0];
-
-  if (!whitelist) {
-    // masked: enough to spot a typo, a stray space or a wrong domain without writing the address in the logs
-    console.warn(`[auth] signup refused: email not in whitelist: "${maskEmail(email)}"`);
-    throw new AppError(
-      403,
-      "Votre courriel n'est pas autorisé à accéder à cette application.\nVous pouvez écrire à contact@patrinotes.beta.gouv.fr.",
-    );
-  }
-};
-
-const convertFetchErrorToAppError = (error: FetchError) => {
-  if (!(error instanceof FetchError)) return new AppError(500, "Une erreur s'est produite");
-  const description =
-    error.data?.error_description || error.data?.message || error.message || "Une erreur s'est produite";
-
-  const userFriendlyDescription = (descriptionMap as any)[description] || description;
-
-  return new AppError(error.status || 500, userFriendlyDescription);
-};
-
-const descriptionMap = {
-  "Invalid user credentials": "Courriel ou mot de passe incorrect",
-};

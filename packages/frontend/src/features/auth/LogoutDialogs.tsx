@@ -48,22 +48,28 @@ export const requestLogout = async () => {
 
 const logout = async () => {
   setState({ step: "logging-out" });
-  await revokeSession();
+  const proConnectLogoutUrl = await revokeSession();
   // Offline caches hold the app code only: keeping them lets the sign-in page load without network.
-  await resetLocalData({ redirectTo: "/connexion", keepAppCache: true });
+  // After a ProConnect sign-in, the ProConnect session is ended too (a browser redirection, back to /connexion).
+  await resetLocalData({ redirectTo: proConnectLogoutUrl ?? "/connexion", keepAppCache: true });
 };
 
 /**
- * Asks the server to revoke the offline token at Keycloak, so a copy left on the device is useless. Never blocks the
- * logout: skipped offline, errors ignored, and the device is emptied after 3 seconds at most.
+ * Asks the server to revoke the session, so a copy of the refresh token left on the device is useless. Returns the
+ * ProConnect logout URL after a ProConnect sign-in. Never blocks the logout: skipped offline, errors ignored, and the
+ * device is emptied after 3 seconds at most.
  */
-const revokeSession = async () => {
+const revokeSession = async (): Promise<string | null> => {
   const refreshToken = apiStore.refreshToken;
-  if (!refreshToken || !navigator.onLine) return;
-  await Promise.race([
-    unauthenticatedApi.post("/api/logout", { body: { refreshToken } }).catch(() => {}),
-    new Promise((resolve) => setTimeout(resolve, 3_000)),
+  if (!refreshToken || !navigator.onLine) return null;
+  const result = await Promise.race([
+    unauthenticatedApi
+      .post("/api/auth/logout", { body: { refreshToken } })
+      .then((res) => res.proConnectLogoutUrl)
+      .catch(() => null),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), 3_000)),
   ]);
+  return result ?? null;
 };
 
 export const LogoutDialogs = () => {

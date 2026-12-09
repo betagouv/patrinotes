@@ -12,6 +12,10 @@ const scrub = (value: unknown, depth = 0): unknown => {
   );
 };
 
+// /auth-callback carries a single-use sign-in code or token (ProConnect, link received by email) in its query
+const redactAuthCallback = (url: string | undefined) =>
+  url?.replace(/(\/auth-callback)\?[^#\s]*/g, "$1?[Filtered]");
+
 isDev
   ? null
   : ENV.VITE_SENTRY_DSN
@@ -45,10 +49,18 @@ isDev
         integrations: (defaults) => defaults.filter((integration) => integration.name !== "Console"),
         beforeSend: (event) => {
           delete event.user;
+          if (event.request?.url) event.request.url = redactAuthCallback(event.request.url);
           if (event.extra) event.extra = scrub(event.extra) as Record<string, unknown>;
           return event;
         },
-        beforeBreadcrumb: (breadcrumb) => (breadcrumb.category === "console" ? null : breadcrumb),
+        beforeBreadcrumb: (breadcrumb) => {
+          if (breadcrumb.category === "console") return null;
+          if (breadcrumb.category === "navigation" && breadcrumb.data) {
+            breadcrumb.data.from = redactAuthCallback(breadcrumb.data.from);
+            breadcrumb.data.to = redactAuthCallback(breadcrumb.data.to);
+          }
+          return breadcrumb;
+        },
       })
     : null;
 

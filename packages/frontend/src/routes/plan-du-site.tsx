@@ -121,10 +121,5 @@ const LoggedOutLinks = () => (
         Inscription
       </Link>
     </li>
-    <li>
-      <Link to="/reset-password" className="fr-link">
-        Mot de passe oublié
-      </Link>
-    </li>
   </>
 );

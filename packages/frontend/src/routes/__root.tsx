@@ -7,7 +7,7 @@ import { formatDocumentTitle } from "../hooks/useDocumentTitle";
 
 let lastPathname: string | null = null;
 
-export const Route = createRootRouteWithContext<Partial<RouterOutputs<"/api/login-user">>>()({
+export const Route = createRootRouteWithContext<Partial<RouterOutputs<"/api/refresh-token">>>()({
   beforeLoad: (ctx) => {
     // Titre par défaut, posé seulement quand le chemin change : un changement d'étape ou d'onglet
     // (paramètres de recherche) garde le titre précis posé par la page (useDocumentTitle).
@@ -37,7 +37,7 @@ const titles: [prefix: string, title: string][] = [
   ["/objet/", "Fiche objet mobilier"],
   ["/connexion", "Connexion"],
   ["/inscription", "Inscription"],
-  ["/reset-password", "Mot de passe oublié"],
+  ["/auth-callback", "Connexion"],
   ["/account", "Mon compte"],
   ["/compte", "Mon compte"],
   ["/service", "Service"],
