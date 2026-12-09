@@ -313,7 +313,7 @@ Déduit du code frontend :
 - `VITE_BACKEND_URL` (API, rafraîchissement de jeton, *upload-data*, PDF, statistiques) ;
 - `VITE_POWERSYNC_URL` (flux de synchronisation) ;
 - l'URL S3 contenue dans les URL présignées (`MINIO_URL`) ;
-- des services tiers : `api-adresse.data.gouv.fr`, `tiles.openfreemap.org`, `openmaptiles.geo.data.gouv.fr`, `data.geopf.fr`, `stats.beta.gouv.fr` (Matomo), Sentry (si `VITE_SENTRY_DSN`).
+- des services tiers : `api-adresse.data.gouv.fr`, `data.geopf.fr` (cartes et cadastre), `stats.beta.gouv.fr` (Matomo), Sentry (si `VITE_SENTRY_DSN`).
 
 **Le navigateur n'appelle jamais Keycloak** : la connexion passe par un formulaire de l'application, et c'est le backend qui échange identifiant et mot de passe contre des jetons (*Resource Owner Password Credentials*) et crée les comptes via l'API d'administration Keycloak. `VITE_AUTH_URL`, `VITE_AUTH_REALM` et `VITE_AUTH_CLIENT_ID` sont validés par le schéma frontend ([envVars.ts](../packages/frontend/src/envVars.ts)) mais pas utilisés pour des appels.
 

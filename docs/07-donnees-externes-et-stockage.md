@@ -17,9 +17,8 @@ flowchart LR
         POP["pop.culture.gouv.fr<br/>notices"]
         BAN["api-adresse.data.gouv.fr<br/>recherche d'adresse"]
         GEO["data.geopf.fr/geocodage<br/>géocodage du monument"]
-        IGN["data.geopf.fr/wmts<br/>orthophotos IGN"]
-        CAD["openmaptiles.geo.data.gouv.fr<br/>cadastre"]
-        OFM["tiles.openfreemap.org<br/>fond de carte"]
+        IGN["data.geopf.fr<br/>Plan IGN, orthophotos"]
+        CAD["data.geopf.fr/tms/1.0.0/PCI<br/>cadastre IGN"]
         DS["API Agrégée<br/>unités patrimoniales"]
     end
 
@@ -36,9 +35,8 @@ flowchart LR
     DS -->|"arbre des UP, à la demande, cache up_cache"| BE
     NAV -->|"saisie d'adresse"| BAN
     NAV -->|"centrage de la carte"| GEO
-    NAV -->|"tuiles"| IGN
+    NAV -->|"tuiles et polices"| IGN
     NAV -->|"tuiles"| CAD
-    NAV -->|"tuiles et polices"| OFM
     NAV -->|"PUT présigné : photos et PDF"| S3
     BE -->|"lecture et URL présignées"| S3
     NAV -.->|"liens vers les notices, ouverts par l'agent"| POP
@@ -50,7 +48,7 @@ flowchart LR
 | `https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/palissy.csv` | backend | idem, **seulement si `pop_objets` est vide** | notices Palissy (objets mobiliers) | aucune |
 | `https://api-adresse.data.gouv.fr/search/` | **navigateur** | saisie d'adresse avec suggestions (CR, CE) | adresses de la Base adresse nationale | aucune |
 | `https://data.geopf.fr/geocodage/search` | **navigateur** | centrage de la carte du plan de situation sur l'adresse du monument | coordonnées (Géoplateforme de l'IGN) | aucune |
-| `https://data.geopf.fr/wmts` (orthophotos IGN), `openmaptiles.geo.data.gouv.fr` (cadastre), `tiles.openfreemap.org` (fond et polices) | **navigateur** | carte du plan de situation et localisation des désordres | tuiles | aucune |
+| `https://data.geopf.fr` : Plan IGN (fond et polices), `wmts` (orthophotos), `tms/1.0.0/PCI` (cadastre) | **navigateur** | carte du plan de situation et localisation des désordres | tuiles | aucune |
 | `UP_API_URL` (par défaut `https://api-ext.stg.cloud.culture.fr/dataspace/patrinote/up`) | backend | ouverture d'un MH complexe (constat ou fiche), si `UP_API_MODE=live` | unités patrimoniales d'un monument | en-tête `apiKey` (`UP_API_KEY`) |
 
 Seule la requête de l'agent (adresse ou référence) est envoyée à ces services ; aucune donnée personnelle n'en sort, hors l'adresse d'un monument ou d'un projet saisie pour le géocodage.
@@ -299,7 +297,7 @@ Répertoire de travail **temporaire** de l'import POP (`merimee.csv`, `palissy.c
 | Sujet | Action |
 | --- | --- |
 | Accès sortants du backend | `ministere-culture.s3.sbg.io.cloud.ovh.net` et l'API Agrégée des UP (`UP_API_URL`) en HTTPS ; à ouvrir sur le pare-feu de l'hébergement cible. L'API Agrégée filtre les adresses IP : l'adresse de sortie de la cible doit y être autorisée. |
-| Accès sortants des navigateurs | `api-adresse.data.gouv.fr`, `data.geopf.fr` (tuiles et géocodage), `openmaptiles.geo.data.gouv.fr`, `tiles.openfreemap.org`, point d'accès S3. À autoriser dans la **politique de sécurité de contenu (CSP)** si elle est durcie. |
+| Accès sortants des navigateurs | `api-adresse.data.gouv.fr`, `data.geopf.fr` (tuiles, cadastre et géocodage), point d'accès S3. À autoriser dans la **politique de sécurité de contenu (CSP)** si elle est durcie. |
 | Rafraîchissement POP | Définir une tâche planifiée (`pnpm backend import-pop`) en dehors des heures ouvrées et vider `pop_objets` si Palissy doit être rafraîchi. |
 | Stockage | Copier le bucket à l'identique, configurer le CORS, définir une durée de conservation, garder le bucket privé. |
 | Liens courts | Maintenir l'ancien `BACKEND_URL` au moins 90 jours après la bascule. |

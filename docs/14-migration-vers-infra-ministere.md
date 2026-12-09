@@ -301,9 +301,7 @@ Cette matrice sert à la fois à l'ouverture des flux par l'hébergement et au d
 | Destination | Usage | Source dans le code |
 | --- | --- | --- |
 | `api-adresse.data.gouv.fr` | Autocomplétion et géocodage d'adresses | [address.tsx](../packages/frontend/src/features/address.tsx), [MapLibre.tsx](../packages/frontend/src/features/map/MapLibre.tsx) |
-| `tiles.openfreemap.org` | Fond de carte vectoriel et polices | [MapLibre.tsx](../packages/frontend/src/features/map/MapLibre.tsx) |
-| `openmaptiles.geo.data.gouv.fr` | Parcelles cadastrales | [MapLibre.tsx](../packages/frontend/src/features/map/MapLibre.tsx) |
-| `data.geopf.fr` | Orthophotos IGN (WMTS) | [MapLibre.tsx](../packages/frontend/src/features/map/MapLibre.tsx) |
+| `data.geopf.fr` | Plan IGN, orthophotos (WMTS) et parcelles cadastrales (PCI) | [MapLibre.tsx](../packages/frontend/src/features/map/MapLibre.tsx) |
 | `stats.beta.gouv.fr` | Matomo (site 123) | [main.tsx](../packages/frontend/src/main.tsx) |
 | Sentry | Erreurs du navigateur, si `VITE_SENTRY_DSN` | [sentry.ts](../packages/frontend/src/features/sentry.ts) |
 

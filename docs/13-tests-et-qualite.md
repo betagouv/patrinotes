@@ -91,8 +91,8 @@ Les specs ([tests/](../tests/)) couvrent :
 
 ### 2.3 Dépendances réseau des tests
 
-Les tests ne sont **pas hermétiques**. Ils ont besoin d'Internet pour les tuiles et styles de carte (IGN,
-OpenFreeMap, cadastre) et pour télécharger les images Docker absentes du cache. Les monuments de test sont insérés
+Les tests ne sont **pas hermétiques**. Ils ont besoin d'Internet pour les tuiles et styles de carte (IGN
+Géoplateforme, dont le cadastre) et pour télécharger les images Docker absentes du cache. Les monuments de test sont insérés
 directement en base : aucun import POP n'est nécessaire.
 
 ---

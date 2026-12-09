@@ -140,13 +140,15 @@ La cartographie utilise **MapLibre GL JS 6** ([MapLibre.tsx](../packages/fronten
 
 | Usage | URL | Opérateur |
 |---|---|---|
-| Fond « Vectoriel » (style par défaut des cartes interactives) | `https://tiles.openfreemap.org/styles/liberty` (le style charge à son tour ses tuiles, sprites et glyphes chez `tiles.openfreemap.org`) | OpenFreeMap (service tiers associatif, **hors administration**) |
-| Glyphes du fond satellite (étiquettes des parcelles) | `https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf` | OpenFreeMap |
+| Fond « Vectoriel » (style par défaut des cartes interactives) | `https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/standard.json` (Plan IGN ; le style charge ses tuiles, sprites et glyphes sur `data.geopf.fr`) | IGN, Géoplateforme |
+| Glyphes du fond satellite (étiquettes des parcelles) | `https://data.geopf.fr/annexes/ressources/vectorTiles/fonts/{fontstack}/{range}.pbf` (police « Source Sans Pro ») | IGN, Géoplateforme |
 | Fond « Satellite » (orthophotos) | `https://data.geopf.fr/wmts?…LAYER=ORTHOIMAGERY.ORTHOPHOTOS…TILEMATRIXSET=PM` | IGN, Géoplateforme |
-| Parcelles cadastrales (tuiles vectorielles) | `https://openmaptiles.geo.data.gouv.fr/data/cadastre.json`, puis les tuiles qu'il référence | Etalab, geo.data.gouv.fr |
+| Parcelles cadastrales (tuiles vectorielles) | `https://data.geopf.fr/tms/1.0.0/PCI/metadata.json` (Parcellaire Cadastral Informatisé, couche `parcelle`, dès le zoom 15), puis les tuiles qu'il référence | IGN, Géoplateforme |
 | Géocodage d'adresse | `https://data.geopf.fr/geocodage/search?q=…&limit=1` (cartes et plan de situation, adresse nettoyée et limitée à 200 caractères) et `https://api-adresse.data.gouv.fr/search/?q=…&limit=10` (autocomplétion, [address.tsx](../packages/frontend/src/features/address.tsx)) | Base Adresse Nationale, Géoplateforme IGN |
 
-Tous ces appels partent **du navigateur de l'agent**, jamais du backend. L'attribution MapLibre est masquée par CSS : il faut vérifier que ce masquage est conforme aux licences OpenFreeMap / OpenStreetMap (ODbL) et IGN (point P15 du [chapitre 18](18-questions-ouvertes.md)). Le style `PLAN.IGN` de la Géoplateforme permettrait de ne plus dépendre d'OpenFreeMap.
+Tous ces appels partent **du navigateur de l'agent**, jamais du backend. L'attribution MapLibre est masquée par CSS : il faut vérifier que ce masquage est conforme à la licence de l'IGN (Licence Ouverte Etalab ; point P15 du [chapitre 18](18-questions-ouvertes.md)). Tous les fonds et le cadastre viennent de la Géoplateforme de l'IGN.
+
+Le PCI écrit les références avec des zéros (section « 0D » sur deux caractères, numéro « 0367 » sur quatre chiffres). Les références enregistrées dans les constats et comptes-rendus restent au format POP, sans zéros (« D 367 ») : [MapLibre.tsx](../packages/frontend/src/features/map/MapLibre.tsx) convertit dans les deux sens (`parcelFromPci`, `parcelToPci`) et les étiquettes des parcelles s'affichent sans zéros.
 
 ### 6.2 Usages
 
@@ -320,9 +322,7 @@ Règles transverses :
 | **`MINIO_URL`** (bucket S3) | HTTPS `PUT` présigné | Téléversement **direct** des photos et des PDF | [db.ts](../packages/frontend/src/db/db.ts) |
 | `api-adresse.data.gouv.fr` | HTTPS | Autocomplétion d'adresse | [address.tsx](../packages/frontend/src/features/address.tsx) |
 | `data.geopf.fr/geocodage` | HTTPS | Géocodage des cartes et du plan de situation | [MapLibre.tsx](../packages/frontend/src/features/map/MapLibre.tsx) |
-| `tiles.openfreemap.org` | HTTPS | Style vectoriel, tuiles, sprites, glyphes | [MapLibre.tsx](../packages/frontend/src/features/map/MapLibre.tsx) |
-| `data.geopf.fr` | HTTPS (WMTS) | Orthophotos IGN (fond satellite, plan de situation) | idem |
-| `openmaptiles.geo.data.gouv.fr` | HTTPS | Tuiles vectorielles du cadastre | idem |
+| `data.geopf.fr` | HTTPS | Plan IGN (style, tuiles, sprites, glyphes), orthophotos (WMTS), cadastre PCI (tuiles vectorielles) | [MapLibre.tsx](../packages/frontend/src/features/map/MapLibre.tsx) |
 | Hôte(s) des images POP | HTTPS | Vignettes des objets mobiliers, lues dans la table `pop_images`. Cette table est vide : aucune image POP n'est affichée et aucun appel n'est fait en pratique | [MonumentHistorique.tsx](../packages/frontend/src/features/state-report/steps/MonumentHistorique.tsx) |
 | `stats.beta.gouv.fr` | HTTPS | Mesure d'audience Matomo (`siteId` 123) | [main.tsx](../packages/frontend/src/main.tsx) |
 | Sentry (`VITE_SENTRY_DSN`) | HTTPS | Erreurs filtrées et 10 % des traces, désactivé en dev | [sentry.ts](../packages/frontend/src/features/sentry.ts) |
@@ -355,4 +355,4 @@ Le navigateur n'appelle jamais Keycloak : la connexion passe par le backend (voi
 
 ## 12. Risques
 
-Les risques propres à ce chapitre sont suivis au chapitre [16](16-risques-et-dette-technique.md) : liens publics `/attachment` (SEC-08), dictée vocale (SEC-15), alertes envoyées avant la décision du valideur (DAT-11) ou avant l'arrivée de leur ligne (DAT-12), sous-traitants non déclarés (RGPD-02), alerte « Sécurité » sans adresse préremplie. S'y ajoutent la dépendance à OpenFreeMap, service hors sphère publique dont l'attribution est masquée (§ 6.1), et l'URL de dépôt délivrée pour un document pas encore en base (risque faible : il faut connaître un identifiant de document inexistant).
+Les risques propres à ce chapitre sont suivis au chapitre [16](16-risques-et-dette-technique.md) : liens publics `/attachment` (SEC-08), dictée vocale (SEC-15), alertes envoyées avant la décision du valideur (DAT-11) ou avant l'arrivée de leur ligne (DAT-12), sous-traitants non déclarés (RGPD-02), alerte « Sécurité » sans adresse préremplie. S'y ajoutent l'attribution IGN masquée sur les cartes (§ 6.1) et l'URL de dépôt délivrée pour un document pas encore en base (risque faible : il faut connaître un identifiant de document inexistant).

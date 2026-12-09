@@ -202,7 +202,7 @@ Paramètres qui ne passent par aucune variable et dont un changement impose une 
 | Validité d'un lien de réinitialisation de mot de passe | 1 jour (stocké en SHA-256) | [userService.ts](../packages/backend/src/services/userService.ts) |
 | Audience attendue des jetons | `account` | [authService.ts](../packages/backend/src/services/authService.ts) |
 | Sources POP | `https://ministere-culture.s3.sbg.io.cloud.ovh.net/POP/merimee.csv`, `…/palissy.csv` | [pop.ts](../packages/backend/src/features/data/pop.ts) |
-| Fonds de carte | `tiles.openfreemap.org`, `openmaptiles.geo.data.gouv.fr` (cadastre), `data.geopf.fr` (orthophotos IGN) | [MapLibre.tsx](../packages/frontend/src/features/map/MapLibre.tsx) |
+| Fonds de carte | `data.geopf.fr` : Plan IGN, orthophotos et cadastre (PCI) | [MapLibre.tsx](../packages/frontend/src/features/map/MapLibre.tsx) |
 | Géocodage | `https://api-adresse.data.gouv.fr/search/` (autocomplétion), `https://data.geopf.fr/geocodage/search` (cartes) | [address.tsx](../packages/frontend/src/features/address.tsx), [MapLibre.tsx](../packages/frontend/src/features/map/MapLibre.tsx) |
 | Adresse de contact | `contact@patrinotes.beta.gouv.fr` | message d'erreur de liste blanche, pages légales |
 | Service technique créé au démarrage | `no-service` | [index.ts](../packages/backend/src/index.ts) |

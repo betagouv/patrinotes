@@ -1,5 +1,6 @@
 import { maplibregl } from "./maplibre";
 import {
+  CADASTRE_PARCEL_LAYER,
   CADASTRE_SOURCE_URL,
   SATELLITE_STYLE,
   buildParcelFilter,
@@ -111,7 +112,7 @@ export async function generatePlanSituationSnapshot({
         id: "parcelles-snapshot-fill",
         type: "fill",
         source: "cadastre-snapshot",
-        "source-layer": "parcelles",
+        "source-layer": CADASTRE_PARCEL_LAYER,
         filter,
         paint: { "fill-color": "rgba(184, 254, 201, 0.55)" },
       });
@@ -119,7 +120,7 @@ export async function generatePlanSituationSnapshot({
         id: "parcelles-snapshot-outline",
         type: "line",
         source: "cadastre-snapshot",
-        "source-layer": "parcelles",
+        "source-layer": CADASTRE_PARCEL_LAYER,
         filter,
         paint: { "line-color": "#000091", "line-width": 3 },
       });

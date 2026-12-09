@@ -275,9 +275,9 @@ Pour un CE, le **plan de situation** (image satellite au 1/5 000) est généré 
 
 | Fonction | Source de données (appelée par le navigateur) |
 | --- | --- |
-| Fond « plan » vectoriel | `tiles.openfreemap.org` (tiers non étatique) |
+| Fond « plan » vectoriel | Plan IGN, Géoplateforme (`data.geopf.fr`) |
 | Fond satellite | IGN Géoplateforme (`data.geopf.fr`), WMTS orthophotos |
-| Parcelles cadastrales | `openmaptiles.geo.data.gouv.fr` |
+| Parcelles cadastrales | PCI de l'IGN, Géoplateforme (`data.geopf.fr`) |
 | Géocodage | `api-adresse.data.gouv.fr`, Géoplateforme |
 | Choix du monument sur carte | Monuments POP de la base locale |
 
@@ -305,7 +305,7 @@ En production, l'étape `frontend` du [Dockerfile](../Dockerfile) construit l'ap
 > Pour le transfert :
 > - Un **nouveau nom de domaine** doit être ajouté à `allowedHosts`, sinon `vite preview` refuse les requêtes. La meilleure option est de servir `dist/` par un serveur statique (nginx…) qui génère `env.js` au démarrage.
 > - Prévoir les en-têtes `Cache-Control` : pas de cache pour `index.html`, `sw.js`, `env.js`, `version.js` et `manifest.webmanifest` ; cache long pour `assets/*` (fichiers hachés).
-> - Une **politique CSP** devra autoriser : le backend, le WebSocket PowerSync, le bucket S3 (PUT et GET signés), `api-adresse.data.gouv.fr`, `tiles.openfreemap.org`, `data.geopf.fr`, `openmaptiles.geo.data.gouv.fr`, `stats.beta.gouv.fr`, l'ingestion Sentry, `blob:` (images et PDF), `wasm-unsafe-eval` (wa-sqlite) et les *workers* (`worker-src blob: 'self'`). Aucune CSP n'est définie, ni dans le frontend ni par le proxy de production (aucun en-tête `Content-Security-Policy` sur `app.patrinotes.beta.gouv.fr` le 25/11/2026).
+> - Une **politique CSP** devra autoriser : le backend, le WebSocket PowerSync, le bucket S3 (PUT et GET signés), `api-adresse.data.gouv.fr`, `data.geopf.fr`, `stats.beta.gouv.fr`, l'ingestion Sentry, `blob:` (images et PDF), `wasm-unsafe-eval` (wa-sqlite) et les *workers* (`worker-src blob: 'self'`). Aucune CSP n'est définie, ni dans le frontend ni par le proxy de production (aucun en-tête `Content-Security-Policy` sur `app.patrinotes.beta.gouv.fr` le 25/11/2026).
 > - Le bucket S3 doit accepter le **CORS** pour les `PUT` depuis l'origine du frontend.
 > - Le domaine du frontend ne doit pas changer sans plan de migration : les données locales des agents y sont attachées (§ 10).
 

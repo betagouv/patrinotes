@@ -893,7 +893,7 @@ Modèle du compte-rendu ([report.tsx](packages/pdf/src/report.tsx)) :
 | [LocalisationMap.tsx](packages/frontend/src/features/map/LocalisationMap.tsx) dans [SectionLocalisationModal.tsx](packages/frontend/src/features/state-report/steps/SectionLocalisationModal.tsx) | Constat détaillé | fond satellite | Repères, traits, zone d'export, image recadrée |
 
 - Modes de [MapLibre.tsx](packages/frontend/src/features/map/MapLibre.tsx) : `move` ; `pin` (point au centre, Valider ou
-  Annuler) ; `cadastre` (parcelles visibles dès le zoom 14, étiquetées dès le zoom 16). `initialMode` ouvre directement
+  Annuler) ; `cadastre` (parcelles du cadastre IGN visibles dès le zoom 15, étiquetées dès le zoom 16). `initialMode` ouvre directement
   la carte en sélection cadastrale. Centre par défaut : Paris (`[2.3488, 48.8534]`, zoom 13).
 - Carte de choix d'un monument : centre par géolocalisation (8 s), sinon dernier monument de l'utilisateur, puis du
   service, sinon le ministère de la Culture (`[2.3376, 48.8637]`).

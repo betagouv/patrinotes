@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { maplibregl } from "./maplibre";
-import { FilterSpecification, StyleSpecification } from "maplibre-gl";
+import type { ExpressionSpecification, FilterSpecification, StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Box, IconButton, Popover } from "@mui/material";
 import { fr } from "@codegouvfr/react-dsfr";
@@ -12,14 +12,22 @@ export type SelectedParcel = { section: string; numero: string };
 
 type Background = "vector" | "satellite";
 
-export const VECTOR_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
-// const VECTOR_STYLE_URL = "https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/standard.json";
+// Every map layer comes from the IGN Géoplateforme (no API key): Plan IGN, orthophotos, cadastre (PCI) and fonts.
+export const VECTOR_STYLE_URL = "https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/standard.json";
 
-export const CADASTRE_SOURCE_URL = "https://openmaptiles.geo.data.gouv.fr/data/cadastre.json";
+/** Parcellaire Cadastral Informatisé (PCI) vector tiles; parcels are in the `parcelle` layer. */
+export const CADASTRE_SOURCE_URL = "https://data.geopf.fr/tms/1.0.0/PCI/metadata.json";
+export const CADASTRE_PARCEL_LAYER = "parcelle";
+/** The PCI tiles hold parcels from zoom 15 (overzoomed past 19). */
+export const CADASTRE_MIN_ZOOM = 15;
+
+/** Fonts served with the Plan IGN style: the only ones the glyph endpoint knows. */
+export const IGN_FONT_REGULAR = "Source Sans Pro Regular";
+export const IGN_FONT_BOLD = "Source Sans Pro Bold";
 
 export const SATELLITE_STYLE: StyleSpecification = {
   version: 8,
-  glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+  glyphs: "https://data.geopf.fr/annexes/ressources/vectorTiles/fonts/{fontstack}/{range}.pbf",
   sources: {
     satellite: {
       type: "raster",
@@ -44,13 +52,53 @@ export function parseReferenceCadastrale(ref: string | null | undefined): Select
   });
 }
 
+/*
+ * References are stored as « section numero » without leading zeros (« D 367 », « AB 12 »), as in POP.
+ * The PCI pads them: section on 2 characters (« 0D »), numero on 4 digits (« 0367 »).
+ */
+const stripLeadingZeros = (value: string) => value.replace(/^0+(?=.)/, "");
+
+/** IGN PCI properties → stored reference. */
+export function parcelFromPci(properties: { section?: unknown; numero?: unknown }): SelectedParcel {
+  return {
+    section: stripLeadingZeros(String(properties.section ?? "").trim()),
+    numero: stripLeadingZeros(String(properties.numero ?? "").trim()),
+  };
+}
+
+/** Stored reference → IGN PCI properties. */
+export function parcelToPci(parcel: SelectedParcel): { section: string; numero: string } {
+  return {
+    section: stripLeadingZeros(parcel.section.trim().toUpperCase()).padStart(2, "0"),
+    numero: stripLeadingZeros(parcel.numero.trim()).padStart(4, "0"),
+  };
+}
+
 export function buildParcelFilter(parcels: SelectedParcel[]): FilterSpecification {
   if (!parcels.length) return ["==", ["literal", "1"], ["literal", "2"]];
   return [
     "any",
-    ...parcels.map((p) => ["all", ["==", ["get", "section"], p.section], ["==", ["get", "numero"], p.numero]]),
+    ...parcels.map((p) => {
+      const { section, numero } = parcelToPci(p);
+      return ["all", ["==", ["get", "section"], section], ["==", ["get", "numero"], numero]];
+    }),
   ] as FilterSpecification;
 }
+
+/** Compares references whatever their padding (« D 367 » = « 0D 0367 »). */
+export function isSameParcel(a: SelectedParcel, b: SelectedParcel): boolean {
+  const pa = parcelToPci(a);
+  const pb = parcelToPci(b);
+  return pa.section === pb.section && pa.numero === pb.numero;
+}
+
+/** « D 367 » rather than the padded « 0D 0367 » of the PCI. */
+const PARCEL_LABEL = [
+  "concat",
+  ["case", ["==", ["slice", ["get", "section"], 0, 1], "0"], ["slice", ["get", "section"], 1], ["get", "section"]],
+  " ",
+  ["to-string", ["to-number", ["get", "numero"], 0]],
+] as ExpressionSpecification;
 
 function addCadastreLayers(map: maplibregl.Map) {
   if (map.getSource("cadastre")) return;
@@ -62,16 +110,16 @@ function addCadastreLayers(map: maplibregl.Map) {
     id: "parcelles-fill",
     type: "fill",
     source: "cadastre",
-    "source-layer": "parcelles",
-    minzoom: 14,
+    "source-layer": CADASTRE_PARCEL_LAYER,
+    minzoom: CADASTRE_MIN_ZOOM,
     paint: { "fill-color": "rgba(255, 255, 255, 0.60)" },
   });
   map.addLayer({
     id: "parcelles-highlight",
     type: "fill",
     source: "cadastre",
-    "source-layer": "parcelles",
-    minzoom: 14,
+    "source-layer": CADASTRE_PARCEL_LAYER,
+    minzoom: CADASTRE_MIN_ZOOM,
     paint: { "fill-color": "rgba(184, 254, 201, 0.90)" },
     filter: ["==", ["literal", "1"], ["literal", "2"]],
   });
@@ -79,16 +127,16 @@ function addCadastreLayers(map: maplibregl.Map) {
     id: "parcelles-outline",
     type: "line",
     source: "cadastre",
-    "source-layer": "parcelles",
-    minzoom: 14,
+    "source-layer": CADASTRE_PARCEL_LAYER,
+    minzoom: CADASTRE_MIN_ZOOM,
     paint: { "line-color": "#000091", "line-width": 1 },
   });
   map.addLayer({
     id: "parcelles-highlight-outline",
     type: "line",
     source: "cadastre",
-    "source-layer": "parcelles",
-    minzoom: 14,
+    "source-layer": CADASTRE_PARCEL_LAYER,
+    minzoom: CADASTRE_MIN_ZOOM,
     paint: { "line-color": "#000091", "line-width": 3 },
     filter: ["==", ["literal", "1"], ["literal", "2"]],
   });
@@ -96,12 +144,12 @@ function addCadastreLayers(map: maplibregl.Map) {
     id: "parcelles-label",
     type: "symbol",
     source: "cadastre",
-    "source-layer": "parcelles",
+    "source-layer": CADASTRE_PARCEL_LAYER,
     minzoom: 16,
     layout: {
-      "text-field": ["concat", ["get", "section"], " ", ["get", "numero"]],
+      "text-field": PARCEL_LABEL,
       "text-size": 14,
-      "text-font": ["Noto Sans Regular"],
+      "text-font": [IGN_FONT_REGULAR],
       "text-anchor": "center",
     },
     paint: {
@@ -218,14 +266,13 @@ export const MapLibre = ({
       const features = map.queryRenderedFeatures(e.point, { layers: ["parcelles-fill"] });
       if (!features.length) return;
 
-      const { section, numero } = features[0].properties as { section: string; numero: string };
+      const clicked = parcelFromPci(features[0].properties);
+      if (!clicked.section || !clicked.numero) return;
 
       setSelectedParcels((prev) => {
-        const alreadySelected = prev.some((p) => p.section === section && p.numero === numero);
-        if (singleCadastreSelection) return alreadySelected ? [] : [{ section, numero }];
-        return alreadySelected
-          ? prev.filter((p) => !(p.section === section && p.numero === numero))
-          : [...prev, { section, numero }];
+        const alreadySelected = prev.some((p) => isSameParcel(p, clicked));
+        if (singleCadastreSelection) return alreadySelected ? [] : [clicked];
+        return alreadySelected ? prev.filter((p) => !isSameParcel(p, clicked)) : [...prev, clicked];
       });
     };
 

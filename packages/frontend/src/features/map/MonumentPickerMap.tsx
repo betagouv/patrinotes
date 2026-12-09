@@ -6,7 +6,7 @@ import { Box, IconButton, Popover } from "@mui/material";
 import { fr } from "@codegouvfr/react-dsfr";
 import { RadioButtons } from "@codegouvfr/react-dsfr/RadioButtons";
 import { CanvasButton } from "#components/ui/CanvasButton.tsx";
-import { SATELLITE_STYLE, VECTOR_STYLE_URL } from "./MapLibre";
+import { IGN_FONT_BOLD, SATELLITE_STYLE, VECTOR_STYLE_URL } from "./MapLibre";
 
 type Background = "vector" | "satellite";
 
@@ -156,7 +156,7 @@ function addClusterLayers(map: maplibregl.Map, data: GeoJSON.FeatureCollection) 
     filter: ["has", "point_count"],
     layout: {
       "text-field": ["get", "point_count_abbreviated"],
-      "text-font": ["Noto Sans Bold"],
+      "text-font": [IGN_FONT_BOLD],
       "text-size": 14,
     },
     paint: { "text-color": "#ffffff" },
