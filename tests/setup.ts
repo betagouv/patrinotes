@@ -1,7 +1,6 @@
 import { exec, execSync, spawnSync } from "child_process";
 import { db, makeDb } from "../packages/backend/src/db/db";
-import { mockClauses, mockPopImmeuble, mockPopObjets, mockServiceInstructeur, mockServices, mockUsers } from "./utils";
-import { deleteUserByEmail } from "../packages/backend/src/features/auth/keycloak";
+import { mockClauses, mockPopImmeuble, mockPopImmeubleComplexe, mockPopImmeubleRemparts, mockPopObjets, mockServiceInstructeur, mockServices, mockUsers } from "./utils";
 
 export const resetDatabase = async () => {
   // Delete child tables first to satisfy foreign key constraints
@@ -16,6 +15,9 @@ export const resetDatabase = async () => {
   await db.deleteFrom("attachment_redirection").execute();
   await db.deleteFrom("state_report").execute();
   await db.deleteFrom("user_settings").execute();
+  await db.deleteFrom("monument_alert_attachment").execute();
+  await db.deleteFrom("monument_alert").execute();
+  await db.deleteFrom("monument_correction").execute();
 
   await db.deleteFrom("report_attachment").execute();
   await db.deleteFrom("sent_email").execute();
@@ -32,12 +34,10 @@ export const resetDatabase = async () => {
     )
     .execute();
 
-  // delete keycloak users
-  for (const user of mockUsers) {
-    try {
-      await deleteUserByEmail(user.email);
-    } catch {}
-  }
+  // sessions and pending sign-ins
+  await db.deleteFrom("auth_session").execute();
+  await db.deleteFrom("login_challenge").execute();
+  await db.deleteFrom("oidc_login_state").execute();
 
   // delete and re-insert test data
   await db.deleteFrom("internal_user").execute();
@@ -56,10 +56,13 @@ export const resetDatabase = async () => {
   await db.insertInto("service_instructeurs").values(mockServiceInstructeur).execute();
   await db.insertInto("clause_v2").values(mockClauses).execute();
 
-  await db.deleteFrom("pop_immeubles").where("reference", "=", mockPopImmeuble.reference).execute();
+  await db
+    .deleteFrom("pop_immeubles")
+    .where("reference", "in", [mockPopImmeuble.reference, mockPopImmeubleComplexe.reference, mockPopImmeubleRemparts.reference])
+    .execute();
   await db
     .insertInto("pop_immeubles")
-    .values(mockPopImmeuble as any)
+    .values([mockPopImmeuble, mockPopImmeubleComplexe, mockPopImmeubleRemparts] as any)
     .execute();
 
   await db

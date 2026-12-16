@@ -3,13 +3,12 @@ import { createContext, useContext, useEffect, useState, type PropsWithChildren 
 import { AuthUser, type RouterOutputs } from "../api";
 import { apiStore } from "../ApiStore";
 import { db, powerSyncDb, useDbQuery } from "../db/db";
-import { menuActor } from "../features/menu/menuMachine";
 import { Center } from "#components/MUIDsfr.tsx";
 import { Spinner } from "#components/Spinner.tsx";
 import { Service } from "../db/AppSchema";
-import { useNavigate } from "@tanstack/react-router";
 import { onSessionExpired } from "../features/auth/sessionExpired";
 import { SessionExpiredModal } from "../features/auth/SessionExpiredModal";
+import { LogoutDialogs, requestLogout } from "../features/auth/LogoutDialogs";
 
 const emptyAuth = {
   accessToken: null,
@@ -73,7 +72,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
     apiStore.expiresAt = values.expiresAt;
     apiStore.refreshToken = values.refreshToken;
     apiStore.user = values.user as AuthUser;
-    apiStore.save().then(() => console.log("auth saved to storage", new Date(Number(apiStore.expiresAt!))));
+    return apiStore.save();
   };
 
   const value = {
@@ -92,6 +91,7 @@ export const AuthProvider = ({ children }: PropsWithChildren) => {
   return (
     <AuthContext.Provider value={value}>
       {children}
+      <LogoutDialogs />
       {sessionExpired ? (
         <SessionExpiredModal
           onReconnect={() => {
@@ -110,16 +110,8 @@ export const useIsLoggedIn = () => {
   return auth.accessToken && auth.user;
 };
 
-export const useLogout = () => {
-  const { auth, setAuth } = useAuthContext();
-  const navigate = useNavigate();
-
-  return () => {
-    menuActor.send({ type: "CLOSE" });
-    setAuth({ ...auth, accessToken: null, user: null, refreshToken: null, expiresAt: null });
-    navigate({ to: "/connexion" });
-  };
-};
+/** Logs out and empties the device, after a warning when changes are not sent yet (see LogoutDialogs). */
+export const useLogout = () => requestLogout;
 
 export const useUser = () => {
   const { auth } = useAuthContext();
@@ -202,9 +194,10 @@ type AuthContextProps = {
     refreshToken: string | null;
     user: AuthUser | null;
   };
+  /** Resolves once the session is persisted. */
   setAuth: (
     dataOrCallback: AuthContextProps["auth"] | ((old: AuthContextProps["auth"]) => AuthContextProps["auth"]),
-  ) => void;
+  ) => Promise<void> | void;
 };
 
 // type AuthUser = Omit<RouterOutputs<"/api/authenticate">["user"], "service"> & {

@@ -34,8 +34,8 @@ export const ClauseMenu = () => {
 
   return (
     <>
-      <MenuTitle>
-        <Typography fontSize="20px" fontWeight="normal">
+      <MenuTitle titleAs="h2" titleId="modal-title">
+        <Typography component="span" display="block" fontSize="20px" fontWeight="normal">
           {clauseData.label}
         </Typography>
       </MenuTitle>

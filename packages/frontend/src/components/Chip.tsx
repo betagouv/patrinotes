@@ -1,6 +1,6 @@
 import Button from "@codegouvfr/react-dsfr/Button";
 import Tag from "@codegouvfr/react-dsfr/Tag";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { menuActor } from "../features/menu/menuMachine";
 import { BoxProps, Typography } from "@mui/material";
 import { Flex } from "./ui/Flex";
@@ -15,6 +15,7 @@ export const ChipGroup = ({
   clauseId,
   className,
   disabled,
+  headingLevel,
   ...props
 }: {
   options: ChipGroupOption[];
@@ -24,16 +25,27 @@ export const ChipGroup = ({
   canBeEmpty?: boolean;
   clauseId?: string;
   disabled?: boolean;
+  /** Rend l'intitulé du groupe comme un titre (ex. « h2 ») plutôt que comme un simple libellé. */
+  headingLevel?: "h2" | "h3";
   onChange: (values: string[]) => void;
 } & Omit<BoxProps, "onChange">) => {
   const [selectedOptions, setSelectedOptions] = useState(new Set(value ?? []));
+  const labelId = useId();
 
   const values = Object.values(options);
 
   if (!values.length) return null;
 
   const ChipGroupList = (
-    <Flex {...props} gap="8px" mt={label ? "8px" : 0} flexWrap="wrap">
+    <Flex
+      {...props}
+      gap="8px"
+      mt={label ? "8px" : 0}
+      flexWrap="wrap"
+      // groupe de boutons bascule nommé par son intitulé
+      role={label ? "group" : props.role}
+      aria-labelledby={label ? labelId : props["aria-labelledby"]}
+    >
       {values.map((option) => (
         <Chip
           key={option.key}
@@ -63,20 +75,30 @@ export const ChipGroup = ({
 
   return (
     <Flex flexDirection="column" {...props} className={"fr-input-group"}>
-      <Typography className="fr-label" component="label" display="flex" alignItems="center" mb="2px">
-        {label}{" "}
+      <Flex className="fr-label" alignItems="center" mb="2px">
+        {/* l'intitulé n'étiquette pas un champ unique : ce n'est pas un <label> mais le nom du groupe */}
+        <Typography
+          component={headingLevel ?? "span"}
+          id={labelId}
+          fontSize="inherit"
+          fontWeight="inherit"
+          lineHeight="inherit"
+          m="0"
+        >
+          {label}
+        </Typography>{" "}
         {clauseId ? (
           <Button
             iconId="ri-question-line"
             type="button"
+            title={`Aide : ${label}`}
             onClick={() => menuActor.send({ type: "GO_TO_CLAUSES", clause: { label, clauseId } })}
             priority="tertiary no outline"
           >
             {null}
           </Button>
         ) : null}
-        {/* // <styled.span className="ri-question-line"></styled.span> */}
-      </Typography>
+      </Flex>
       {ChipGroupList}
     </Flex>
   );

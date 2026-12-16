@@ -1,19 +1,9 @@
 import { test, expect, type APIRequestContext } from "@playwright/test";
-import { mockServices, mockUsers, signup } from "./utils";
+import { apiSignIn, mockServices, mockUsers, signup } from "./utils";
 import { resetDatabase } from "./setup";
 import { db } from "../packages/backend/src/db/db";
 
 const BACKEND_URL = `http://localhost:${process.env.BACKEND_PORT}`;
-
-const login = async (user: (typeof mockUsers)[number]) => {
-  const resp = await fetch(`${BACKEND_URL}/api/login-user`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email: user.email, password: user.password }),
-  });
-  const data = (await resp.json()) as { accessToken: string; user: { id: string } };
-  return { token: data.accessToken, id: data.user.id };
-};
 
 type Op = { id: string; type: string; op: "PUT" | "PATCH" | "DELETE"; data?: Record<string, unknown> };
 
@@ -45,7 +35,9 @@ test.describe.serial("Sync (upload-data) access control", () => {
       await context.close();
     }
 
-    [a, b, c] = await Promise.all(mockUsers.map(login));
+    const sessions = [];
+    for (const user of mockUsers) sessions.push(await apiSignIn(user));
+    [a, b, c] = sessions.map((session) => ({ token: session.accessToken, id: session.user.id }));
   });
 
   test.afterAll(async () => {
@@ -251,7 +243,7 @@ test.describe.serial("Sync (upload-data) access control", () => {
     expect(otherService.error).toBe("Forbidden");
   });
 
-  test("constats: only the creator or a delegate may edit them and their sections", async ({ request }) => {
+  test("constats: only the creator may edit them and their sections, even with a delegation", async ({ request }) => {
     const constatId = "constat-sync-" + Date.now();
     const created = await upload(request, a.token, {
       id: constatId,
@@ -290,11 +282,60 @@ test.describe.serial("Sync (upload-data) access control", () => {
       op: "PUT",
       data: { createdBy: a.id, delegatedTo: b.id },
     });
-    expect((await section(b.token, "section-b2-" + Date.now())).success).toBe(true);
+    // a delegation does not extend to constats: only their author edits them, as in the interface (SEC-17)
+    expect((await section(b.token, "section-b2-" + Date.now())).error).toBe("Forbidden");
     expect(
       (await upload(request, b.token, { id: constatId, type: "state_report", op: "PATCH", data: { notes: "B" } }))
-        .success,
-    ).toBe(true);
+        .error,
+    ).toBe("Forbidden");
     await upload(request, a.token, { id: delegationId, type: "delegation", op: "DELETE" });
+  });
+
+  test("a fiche alert submitted through sync is emailed by the server, once (DAT-10)", async ({ request }) => {
+    const mailpit = `http://localhost:${process.env.MAILPIT_WEB_PORT ?? "3018"}`;
+    const recipient = `alerte-fiche-${Date.now()}@example.com`;
+    const alertId = "monument-alert-sync-" + Date.now();
+    const draft = await upload(request, a.token, {
+      id: alertId,
+      type: "monument_alert",
+      op: "PUT",
+      data: {
+        kind: "alerte",
+        status: "draft",
+        reference_pop: "PA00000000",
+        titre_edifice: "Église de test",
+        alert: "Sécurité",
+        should_send: 1,
+        additional_emails: recipient,
+        created_at: new Date().toISOString(),
+      },
+    });
+    expect(draft.success).toBe(true);
+
+    // validated on a device that will never call POST /api/monument-alert/send
+    const submitted = await upload(request, a.token, {
+      id: alertId,
+      type: "monument_alert",
+      op: "PATCH",
+      data: { status: "submitted", submitted_at: new Date().toISOString() },
+    });
+    expect(submitted.success).toBe(true);
+
+    const findMails = async () => {
+      const { messages } = await (await request.get(`${mailpit}/api/v1/messages`)).json();
+      return (messages ?? []).filter((m: any) => m.To.some((to: { Address: string }) => to.Address === recipient));
+    };
+    await expect.poll(async () => (await findMails()).length, { timeout: 15_000 }).toBe(1);
+    await expect
+      .poll(async () => (await db.selectFrom("monument_alert").select("sent_at").where("id", "=", alertId).executeTakeFirst())?.sent_at)
+      .not.toBeNull();
+
+    // the browser's call afterwards does not send it again
+    const send = await request.post(`${BACKEND_URL}/api/monument-alert/send`, {
+      headers: { Authorization: `Bearer ${a.token}` },
+      data: { id: alertId },
+    });
+    expect((await send.json()).status).toBe("sent");
+    expect(await findMails()).toHaveLength(1);
   });
 });

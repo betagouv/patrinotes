@@ -115,7 +115,7 @@ export function cleanString(str: string): string {
     .replace(/\s+/g, "-") // Replace spaces with hyphens
     .replace(/[^\w-]/g, "") // Remove special characters (keep letters, numbers, hyphens)
     .replace(/-+/g, "-") // Replace multiple hyphens with single hyphen
-    .replace(/^-+|-+$/g, ""); // Remove leading/trailing hyphens
+    .replace(/^-|-$/g, ""); // Remove leading/trailing hyphen (already collapsed above)
 }
 
 export const OBJETS_MOBILIERS_SECTION = "Objets et mobiliers";
@@ -137,7 +137,8 @@ export type StateReportWithUserAndAttachments = StateReport & {
   attachments: (StateReportAttachment & { file: string; width?: number | null; height?: number | null })[];
   createdByName: string | null;
   createdByJob?: string | null;
-  planSituationOffline?: boolean;
+  /** why the plan de situation could not be generated for the PDF */
+  planSituationFailure?: "offline" | "unavailable" | null;
 };
 
 export type SectionWithAttachments = VisitedSection & {
@@ -147,3 +148,57 @@ export type SectionWithAttachments = VisitedSection & {
 export const uppercaseFirstLetter = (str: string) => {
   return str.charAt(0).toUpperCase() + str.slice(1);
 };
+
+// --- Unités patrimoniales (MH complexes) ---
+
+/** "Monument | UP" for a constat on an unité patrimoniale, the monument title otherwise. */
+export const getStateReportTitle = (stateReport: { titre_edifice?: string | null; up_intitule?: string | null }) =>
+  [stateReport.titre_edifice, stateReport.up_intitule].filter(Boolean).join(" | ");
+
+const upProtectionLabels: Record<string, string> = {
+  classement: "Classé",
+  inscription: "Inscrit",
+  "classement partiel": "Classé partiellement",
+  "inscription partielle": "Inscrit partiellement",
+  "classement et inscription": "Classé et inscrit",
+};
+
+/** Dataspace protection values ("classement", "inscription"…) as displayed labels ("Classé", "Inscrit"…). */
+export const formatUpProtection = (protection?: string | null) => {
+  if (!protection) return null;
+  return upProtectionLabels[protection.toLowerCase()] ?? uppercaseFirstLetter(protection);
+};
+
+export const formatUpNiveau = (niveau?: string | null) => (niveau ? uppercaseFirstLetter(niveau) : null);
+
+/** Problems an alert on an objet mobilier can report (stored as these labels, as in constats). */
+export const OBJET_PROBLEMES = ["Objet absent", "Objet en insécurité", "Dégradation importante"] as const;
+
+/** Annotation de visite of an objet mobilier: stored values and their labels. */
+export const OBJET_ANNOTATION_OPTIONS = {
+  presence: [
+    { value: "oui", label: "Oui", summary: "Objet présent au sein de l’édifice" },
+    { value: "non", label: "Non", summary: "Objet absent de l’édifice" },
+    { value: "non_localise", label: "Non localisé", summary: "Objet non localisé" },
+  ],
+  etat: [
+    { value: "bon", label: "Bon", summary: "Objet en bon état" },
+    { value: "moyen", label: "Moyen", summary: "Objet en état moyen" },
+    { value: "mauvais", label: "Mauvais", summary: "Objet en mauvais état" },
+    { value: "peril", label: "Péril", summary: "Objet en péril" },
+  ],
+  securite: [
+    { value: "oui", label: "Oui", summary: "Objet en sécurité" },
+    { value: "non", label: "Non", summary: "Objet en insécurité" },
+  ],
+} as const;
+
+/** "Objet présent au sein de l’édifice", "Objet en insécurité"… for the filled answers of an annotation. */
+export const getObjetAnnotationSummary = (annotation: {
+  presence?: string | null;
+  etat?: string | null;
+  securite?: string | null;
+}): string[] =>
+  (["presence", "securite", "etat"] as const)
+    .map((key) => OBJET_ANNOTATION_OPTIONS[key].find((option) => option.value === annotation[key])?.summary)
+    .filter((summary): summary is NonNullable<typeof summary> => !!summary);

@@ -116,7 +116,7 @@ export function SyncFormBanner({ newObject }: { newObject: Partial<Report> }) {
           }}
         >
           <Flex
-            justifyContent="space-between"
+            justifyContent="flex-start"
             alignItems="center"
             width="100%"
             maxWidth={{ xs: "100%", lg: "800px" }}
@@ -126,6 +126,7 @@ export function SyncFormBanner({ newObject }: { newObject: Partial<Report> }) {
               <Box display={{ xs: "block", lg: "none" }}>
                 {/* @ts-ignore dsfr buttons props must have children */}
                 <Button
+                  title="Retour à l'accueil"
                   // className={styles.back}
                   sx={{
                     ":hover": { bgColor: "blue" },
@@ -143,9 +144,9 @@ export function SyncFormBanner({ newObject }: { newObject: Partial<Report> }) {
                 />
               </Box>
             ) : null}
-            {/* @ts-ignore dsfr buttons props must have children */}
-            <Typography textOverflow="ellipsis" overflow="hidden" whiteSpace="nowrap">
-              {isCollapsed ? newObject.title : "Titre compte-rendu :"}
+            {/* titre de la page, même style que celui du constat d'état (constat.$constatId.tsx) */}
+            <Typography fontSize="20px !important" fontWeight="normal" component="h1" mb="0 !important">
+              Compte-rendu
             </Typography>
           </Flex>
           <Input
@@ -162,7 +163,7 @@ export function SyncFormBanner({ newObject }: { newObject: Partial<Report> }) {
                 bgcolor: fr.colors.decisions.background.contrast.grey.default,
               },
             }}
-            label=""
+            label="Titre compte-rendu :"
             nativeInputProps={{ ...form.register("title") }}
           />
         </Flex>
@@ -200,6 +201,7 @@ export function SyncFormBanner({ newObject }: { newObject: Partial<Report> }) {
                     width: "24px !important",
                   },
                 }}
+                title="Retour à l'accueil"
                 priority="tertiary no outline"
                 iconId="ri-arrow-left-line"
                 onClick={() => goBack()}

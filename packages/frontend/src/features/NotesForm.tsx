@@ -1,7 +1,7 @@
 import { ContactChips } from "#components/chips/ContactChips";
 import { DecisionChips } from "#components/chips/DecisionChips";
 import { FurtherInfoChips } from "#components/chips/FurtherInfoChips";
-import { InputGroupWithTitle } from "#components/InputGroup";
+import { ReportFormSection } from "./InfoForm";
 import { useRef, useState } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import { Report } from "../db/AppSchema";
@@ -31,10 +31,10 @@ export const NotesForm = () => {
 
   return (
     <Flex flexDirection="column" width="100%" maxWidth="800px" padding="16px" mt={{ lg: "24px", xs: "16px" }}>
-      <InputGroupWithTitle title="Décision & suite à donner">
+      <ReportFormSection title="Décision & suite à donner">
         <DecisionChips disabled={isFormDisabled} />
         <PrecisionsTextArea />
-      </InputGroupWithTitle>
+      </ReportFormSection>
 
       <UploadReportImage reportId={reportId} />
 
@@ -44,7 +44,8 @@ export const NotesForm = () => {
         gap={{ xs: "0", lg: "118px" }}
         direction={{ xs: "column", lg: "row" }}
         sx={{
-          "& label": {
+          // intitulés « Contacts utiles » / « Bonnes pratiques » (h2 rendus par ChipGroup)
+          "& .fr-label": {
             fontWeight: "bold",
             fontSize: "20px",
           },

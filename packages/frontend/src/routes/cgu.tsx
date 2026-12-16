@@ -95,7 +95,7 @@ const CGU = () => {
       </Typography>
 
       <Typography variant="h2">Article 5 - Responsabilités</Typography>
-      <Typography variant="h3">5.1 Responsabilités de l’Éditeur</Typography>
+      <Typography variant="h3">Responsabilités de l’Éditeur</Typography>
       <Typography variant="body1">
         Les sources des informations diffusées sur la Plateforme sont réputées fiables, mais elle ne garantit pas être
         exempte de défauts, d’erreurs ou d’omissions. <br />

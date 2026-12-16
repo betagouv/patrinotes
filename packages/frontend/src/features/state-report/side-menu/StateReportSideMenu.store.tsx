@@ -2,6 +2,9 @@ import { useSelector } from "@xstate/react";
 import { createStore } from "@xstate/store";
 import { AlertErrors } from "../alerts/StateReportAlert.utils";
 
+/** id du titre (h2) du tiroir Alertes / Notes : nomme la modale (aria-labelledby). */
+export const stateReportMenuTitleId = "state-report-menu-title";
+
 export const stateReportSideMenuStore = createStore(
   {
     sideMenu: "closed" as StateReportMenuStates,

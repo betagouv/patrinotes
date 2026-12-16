@@ -41,7 +41,7 @@ export const StateReportSummary = () => {
   );
 };
 
-const stepsLabel = {
+export const stepsLabel: Record<StateReportStep, string> = {
   informations: "Informations",
   "contexte-visite": "Contexte de la visite",
   "constat-general": "Constat général",

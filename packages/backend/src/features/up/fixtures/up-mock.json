@@ -1,0 +1,363 @@
+[
+  {
+    "_id": "409540",
+    "UPI_REFERENCE_MERIMEE": "PA00097503",
+    "UPA_INTITULE_COMPLET": "Château d'Amboise",
+    "UPA_IDENTIFIANT": "IHTMJ8",
+    "NIVEAU": "ensemble d'immeubles",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "CATEGORIEARCHITECTURALE": "architecture domestique",
+    "adresses": [
+      {
+        "rue": "montée Emir Abd el Kader",
+        "departement": "Indre-et-Loire",
+        "commune": "Amboise",
+        "departement_code": "37",
+        "commune_code_insee": "37003"
+      }
+    ],
+    "coord": [{ "latitude": 47.4134704107439, "longitude": 0.987362366901368 }],
+    "proprietaires": [
+      { "proprietaire": 1, "proprietaire_actuel": 1, "type": "association", "nom": "FONDATION SAINT LOUIS" }
+    ],
+    "enfants": [
+      { "epa_id": "493366", "protection": "classement", "appellation": "Aile Charles VIII", "type": "immeuble" },
+      { "epa_id": "493371", "protection": "classement", "appellation": "Enceinte", "type": "immeuble" },
+      { "epa_id": "493373", "protection": "classement", "appellation": "Sols et terrasses", "type": "parc et jardin" },
+      { "epa_id": "493360", "protection": "classement", "appellation": "Chapelle Saint-Hubert", "type": "immeuble" },
+      { "epa_id": "493369", "protection": "classement", "appellation": "Aile Louis XII", "type": "immeuble" }
+    ],
+    "DATE_CREATION": "2002-09-16T12:00:00.000+00:00",
+    "DATE_MODIFICATION": "2010-10-18T02:52:23.000+00:00",
+    "EPA_INTITULE": "Château d'Amboise"
+  },
+  {
+    "_id": "493360",
+    "UPA_INTITULE_COMPLET": "Château d'Amboise | Chapelle Saint-Hubert",
+    "UPA_IDENTIFIANT": "IEEIQK",
+    "NIVEAU": "immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "CATEGORIEARCHITECTURALE": "architecture religieuse",
+    "adresses": [
+      {
+        "rue": "montée Emir Abd el Kader",
+        "departement": "Indre-et-Loire",
+        "commune": "Amboise",
+        "departement_code": "37",
+        "commune_code_insee": "37003"
+      }
+    ],
+    "DATE_CREATION": "2010-09-01T12:46:20.000+00:00",
+    "DATE_MODIFICATION": "2025-02-21T07:48:59.000+00:00",
+    "EPA_INTITULE": "Chapelle Saint-Hubert"
+  },
+  {
+    "_id": "493366",
+    "UPA_INTITULE_COMPLET": "Château d'Amboise | Aile Charles VIII",
+    "UPA_IDENTIFIANT": "IWDAZY",
+    "NIVEAU": "immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "adresses": [
+      {
+        "rue": "montée Emir Abd el Kader",
+        "departement": "Indre-et-Loire",
+        "commune": "Amboise",
+        "departement_code": "37",
+        "commune_code_insee": "37003"
+      }
+    ],
+    "enfants": [
+      { "epa_id": "493382", "protection": "classement", "appellation": "Pavillon de Penthi\\u00E8vre", "type": "immeuble" },
+      { "epa_id": "493381", "protection": "classement", "appellation": "Logis ouest dit \\\"des Tambourineurs\\\"", "type": "immeuble" },
+      { "epa_id": "493380", "protection": "classement", "appellation": "Logis  est", "type": "immeuble" }
+    ],
+    "DATE_CREATION": "2010-09-01T12:54:04.000+00:00",
+    "DATE_MODIFICATION": "2010-09-24T02:41:41.000+00:00",
+    "EPA_INTITULE": "Aile Charles VIII"
+  },
+  {
+    "_id": "493369",
+    "UPA_INTITULE_COMPLET": "Château d'Amboise | Aile Louis XII",
+    "UPA_IDENTIFIANT": "IFC7N5",
+    "NIVEAU": "immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "autreAppellations": ["Aile de l'Echansonnerie", "Aile François Ier"],
+    "adresses": [
+      {
+        "rue": "montée Emir Abd el Kader",
+        "departement": "Indre-et-Loire",
+        "commune": "Amboise",
+        "departement_code": "37",
+        "commune_code_insee": "37003"
+      }
+    ],
+    "DATE_CREATION": "2010-09-01T12:57:26.000+00:00",
+    "DATE_MODIFICATION": "2010-09-24T02:43:19.000+00:00",
+    "EPA_INTITULE": "Aile Louis XII"
+  },
+  {
+    "_id": "493371",
+    "UPA_INTITULE_COMPLET": "Château d'Amboise | Enceinte",
+    "UPA_IDENTIFIANT": "IJ2VBM",
+    "NIVEAU": "immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "UPI_LIEU_DIT": "Château d'Amboise",
+    "adresses": [
+      {
+        "rue": "montée Emir Abd el Kader",
+        "departement": "Indre-et-Loire",
+        "commune": "Amboise",
+        "departement_code": "37",
+        "commune_code_insee": "37003"
+      }
+    ],
+    "enfants": [
+      { "epa_id": "493376", "protection": "classement", "appellation": "Tour des Minimes", "type": "immeuble" },
+      { "epa_id": "493379", "protection": "classement", "appellation": "Murs et autres ouvrages d\\u00E9fensifs", "type": "immeuble" },
+      { "epa_id": "493378", "protection": "classement", "appellation": "Tour Gar\\u00E7onnet", "type": "immeuble" },
+      { "epa_id": "493377", "protection": "classement", "appellation": "Tour Heurtault", "type": "immeuble" },
+      { "epa_id": "493374", "protection": "classement", "appellation": "Porte des Lions", "type": "immeuble" },
+      { "epa_id": "493375", "protection": "classement", "appellation": "Porte de la Ville et sa rampe d'acc\\u00E8s vo\\u00FBt\\u00E9e", "type": "immeuble" }
+    ],
+    "DATE_CREATION": "2010-09-01T12:58:28.000+00:00",
+    "DATE_MODIFICATION": "2010-09-24T02:45:03.000+00:00",
+    "EPA_INTITULE": "Enceinte"
+  },
+  {
+    "_id": "493373",
+    "UPA_INTITULE_COMPLET": "Château d'Amboise | Sols et terrasses",
+    "UPA_IDENTIFIANT": "IB8IWO",
+    "NIVEAU": "immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "parc et jardin",
+    "adresses": [
+      {
+        "rue": "montée Emir Abd el Kader",
+        "departement": "Indre-et-Loire",
+        "commune": "Amboise",
+        "departement_code": "37",
+        "commune_code_insee": "37003"
+      }
+    ],
+    "DATE_CREATION": "2010-09-01T01:29:44.000+00:00",
+    "DATE_MODIFICATION": "2010-09-24T02:45:50.000+00:00",
+    "EPA_INTITULE": "Sols et terrasses"
+  },
+  {
+    "_id": "493374",
+    "UPA_INTITULE_COMPLET": "Château d'Amboise | Enceinte | Porte des Lions",
+    "UPA_IDENTIFIANT": "I0APP5",
+    "NIVEAU": "partie d'immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "EPA_INTITULE": "Porte des Lions"
+  },
+  {
+    "_id": "493375",
+    "UPA_INTITULE_COMPLET": "Château d'Amboise | Enceinte | Porte de la Ville et sa rampe d'accès voûtée",
+    "UPA_IDENTIFIANT": "ICTAJT",
+    "NIVEAU": "partie d'immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "autreAppellations": ["Porte du Parc"],
+    "EPA_INTITULE": "Porte de la Ville et sa rampe d'accès voûtée"
+  },
+  {
+    "_id": "493376",
+    "UPA_INTITULE_COMPLET": "Château d'Amboise | Enceinte | Tour des Minimes",
+    "UPA_IDENTIFIANT": "ISSS14",
+    "NIVEAU": "partie d'immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "autreAppellations": ["Tour des Cavaliers", "Tour du Petit Fort"],
+    "EPA_INTITULE": "Tour des Minimes"
+  },
+  {
+    "_id": "493377",
+    "UPA_INTITULE_COMPLET": "Château d'Amboise | Enceinte | Tour Heurtault",
+    "UPA_IDENTIFIANT": "ILXCV9",
+    "NIVEAU": "partie d'immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "autreAppellations": ["Tour des Fours", "Tour près la Porte Heurtault"],
+    "EPA_INTITULE": "Tour Heurtault"
+  },
+  {
+    "_id": "493378",
+    "UPA_INTITULE_COMPLET": "Château d'Amboise | Enceinte | Tour Garçonnet",
+    "UPA_IDENTIFIANT": "ICKHEY",
+    "NIVEAU": "partie d'immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "autreAppellations": ["Tour du Belvédère", "Tour rasée"],
+    "EPA_INTITULE": "Tour Garçonnet"
+  },
+  {
+    "_id": "493379",
+    "UPA_INTITULE_COMPLET": "Château d'Amboise | Enceinte | Murs et autres ouvrages défensifs",
+    "UPA_IDENTIFIANT": "I6CWZR",
+    "NIVEAU": "partie d'immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "EPA_INTITULE": "Murs et autres ouvrages défensifs"
+  },
+  {
+    "_id": "493380",
+    "UPA_INTITULE_COMPLET": "Château d'Amboise | Aile Charles VIII | Logis  est",
+    "UPA_IDENTIFIANT": "I4CHDV",
+    "NIVEAU": "partie d'immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "EPA_INTITULE": "Logis  est"
+  },
+  {
+    "_id": "493381",
+    "UPA_INTITULE_COMPLET": "Château d'Amboise | Aile Charles VIII | Logis ouest dit \"des Tambourineurs\"",
+    "UPA_IDENTIFIANT": "ILKSH8",
+    "NIVEAU": "partie d'immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "EPA_INTITULE": "Logis ouest dit \"des Tambourineurs\""
+  },
+  {
+    "_id": "493382",
+    "UPA_INTITULE_COMPLET": "Château d'Amboise | Aile Charles VIII | Pavillon de Penthièvre",
+    "UPA_IDENTIFIANT": "ICVO3N",
+    "NIVEAU": "partie d'immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "autreAppellations": ["Tour carrée nord-ouest", "Pavillon du roi Charles"],
+    "EPA_INTITULE": "Pavillon de Penthièvre"
+  },
+  {
+    "_id": "139069",
+    "UPI_REFERENCE_MERIMEE": "PA00079952",
+    "UPA_INTITULE_COMPLET": "Basilique Saint-Denis",
+    "UPA_IDENTIFIANT": "IS7FVX",
+    "NIVEAU": "immeuble",
+    "TYPEPROTECTION": "classement partiel",
+    "TYPEIMMEUBLE": "immeuble",
+    "CATEGORIEARCHITECTURALE": "architecture religieuse",
+    "adresses": [
+      {
+        "rue": "1 rue de la Légion d'Honneur",
+        "numero": "1",
+        "departement": "Seine-Saint-Denis",
+        "commune": "Saint-Denis",
+        "departement_code": "93",
+        "commune_code_insee": "93066"
+      }
+    ],
+    "coord": [{ "latitude": 48.9355042918189, "longitude": 2.36006564550444 }],
+    "enfants": [
+      { "epa_id": "468701", "protection": "classement", "appellation": "\\u00C9glise abbatiale (ancienne)", "type": "immeuble" },
+      { "epa_id": "466481", "protection": "classement", "appellation": "Jardin ", "type": "parc et jardin" }
+    ],
+    "DATE_CREATION": "1994-02-02T12:00:00.000+00:00",
+    "DATE_MODIFICATION": "2010-08-05T11:33:46.000+00:00",
+    "EPA_INTITULE": "Basilique Saint-Denis"
+  },
+  {
+    "_id": "mock-test-1",
+    "UPI_REFERENCE_MERIMEE": "TEST00002",
+    "UPA_INTITULE_COMPLET": "Château complexe de Test",
+    "UPA_IDENTIFIANT": "ITEST1",
+    "NIVEAU": "ensemble d'immeubles",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "adresses": [{ "rue": "1 rue du Test", "commune": "Paris", "departement_code": "75", "commune_code_insee": "75056" }],
+    "enfants": [
+      { "epa_id": "mock-test-2", "protection": "classement", "appellation": "Corps de logis", "type": "immeuble" },
+      { "epa_id": "mock-test-3", "protection": "inscription", "appellation": "Chapelle", "type": "immeuble" },
+      { "epa_id": "mock-test-4", "protection": "inscription", "appellation": "Jardin", "type": "parc et jardin" }
+    ],
+    "EPA_INTITULE": "Château complexe de Test"
+  },
+  {
+    "_id": "mock-test-2",
+    "UPA_INTITULE_COMPLET": "Château complexe de Test | Corps de logis",
+    "UPA_IDENTIFIANT": "ITEST2",
+    "NIVEAU": "immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "enfants": [
+      { "epa_id": "mock-test-5", "protection": "classement", "appellation": "Aile nord", "type": "immeuble" },
+      { "epa_id": "mock-test-6", "protection": "classement", "appellation": "Aile sud", "type": "immeuble" }
+    ],
+    "EPA_INTITULE": "Corps de logis"
+  },
+  {
+    "_id": "mock-test-3",
+    "UPA_INTITULE_COMPLET": "Château complexe de Test | Chapelle",
+    "UPA_IDENTIFIANT": "ITEST3",
+    "NIVEAU": "immeuble",
+    "TYPEPROTECTION": "inscription",
+    "TYPEIMMEUBLE": "immeuble",
+    "EPA_INTITULE": "Chapelle"
+  },
+  {
+    "_id": "mock-test-4",
+    "UPA_INTITULE_COMPLET": "Château complexe de Test | Jardin",
+    "UPA_IDENTIFIANT": "ITEST4",
+    "NIVEAU": "immeuble",
+    "TYPEPROTECTION": "inscription",
+    "TYPEIMMEUBLE": "parc et jardin",
+    "EPA_INTITULE": "Jardin"
+  },
+  {
+    "_id": "mock-test-5",
+    "UPA_INTITULE_COMPLET": "Château complexe de Test | Corps de logis | Aile nord",
+    "UPA_IDENTIFIANT": "ITEST5",
+    "NIVEAU": "partie d'immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "EPA_INTITULE": "Aile nord"
+  },
+  {
+    "_id": "mock-test-6",
+    "UPA_INTITULE_COMPLET": "Château complexe de Test | Corps de logis | Aile sud",
+    "UPA_IDENTIFIANT": "ITEST6",
+    "NIVEAU": "partie d'immeuble",
+    "TYPEPROTECTION": "classement",
+    "TYPEIMMEUBLE": "immeuble",
+    "EPA_INTITULE": "Aile sud"
+  },
+  {"_id": "mock-deep-3", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Chemin de ronde des remparts | Échauguette du nord", "UPA_IDENTIFIANT": "IDP003", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Échauguette du nord"},
+  {"_id": "mock-deep-4", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Chemin de ronde des remparts | Escalier d'accès au chemin de ronde", "UPA_IDENTIFIANT": "IDP004", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Escalier d'accès au chemin de ronde"},
+  {"_id": "mock-deep-2", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Chemin de ronde des remparts", "UPA_IDENTIFIANT": "IDP002", "NIVEAU": "immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Chemin de ronde des remparts", "enfants": [{"epa_id": "mock-deep-3", "protection": "classement", "appellation": "Échauguette du nord", "type": "immeuble"}, {"epa_id": "mock-deep-4", "protection": "classement", "appellation": "Escalier d'accès au chemin de ronde", "type": "immeuble"}]},
+  {"_id": "mock-deep-5", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Échauguette nord-est", "UPA_IDENTIFIANT": "IDP005", "NIVEAU": "immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Échauguette nord-est"},
+  {"_id": "mock-deep-6", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Fontaine Saint-Symphorien", "UPA_IDENTIFIANT": "IDP006", "NIVEAU": "immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Fontaine Saint-Symphorien"},
+  {"_id": "mock-deep-8", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Maison dite de l'Arcade | Façade sur rue", "UPA_IDENTIFIANT": "IDP008", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Façade sur rue"},
+  {"_id": "mock-deep-9", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Maison dite de l'Arcade | Cave voûtée", "UPA_IDENTIFIANT": "IDP009", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Cave voûtée"},
+  {"_id": "mock-deep-7", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Maison dite de l'Arcade", "UPA_IDENTIFIANT": "IDP007", "NIVEAU": "immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Maison dite de l'Arcade", "enfants": [{"epa_id": "mock-deep-8", "protection": "classement", "appellation": "Façade sur rue", "type": "immeuble"}, {"epa_id": "mock-deep-9", "protection": "classement", "appellation": "Cave voûtée", "type": "immeuble"}]},
+  {"_id": "mock-deep-12", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Porte et tour du Roi | Porte du Roi | Pont-levis", "UPA_IDENTIFIANT": "IDP012", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Pont-levis"},
+  {"_id": "mock-deep-13", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Porte et tour du Roi | Porte du Roi | Herse et ses mécanismes d'origine conservés dans la salle haute", "UPA_IDENTIFIANT": "IDP013", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Herse et ses mécanismes d'origine conservés dans la salle haute"},
+  {"_id": "mock-deep-11", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Porte et tour du Roi | Porte du Roi", "UPA_IDENTIFIANT": "IDP011", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Porte du Roi", "enfants": [{"epa_id": "mock-deep-12", "protection": "classement", "appellation": "Pont-levis", "type": "immeuble"}, {"epa_id": "mock-deep-13", "protection": "classement", "appellation": "Herse et ses mécanismes d'origine conservés dans la salle haute", "type": "immeuble"}]},
+  {"_id": "mock-deep-15", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Porte et tour du Roi | Tour du Roi | Salle basse", "UPA_IDENTIFIANT": "IDP015", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Salle basse"},
+  {"_id": "mock-deep-16", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Porte et tour du Roi | Tour du Roi | Salle haute", "UPA_IDENTIFIANT": "IDP016", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Salle haute"},
+  {"_id": "mock-deep-17", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Porte et tour du Roi | Tour du Roi | Toiture et charpente", "UPA_IDENTIFIANT": "IDP017", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Toiture et charpente"},
+  {"_id": "mock-deep-14", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Porte et tour du Roi | Tour du Roi", "UPA_IDENTIFIANT": "IDP014", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Tour du Roi", "enfants": [{"epa_id": "mock-deep-15", "protection": "classement", "appellation": "Salle basse", "type": "immeuble"}, {"epa_id": "mock-deep-16", "protection": "classement", "appellation": "Salle haute", "type": "immeuble"}, {"epa_id": "mock-deep-17", "protection": "classement", "appellation": "Toiture et charpente", "type": "immeuble"}]},
+  {"_id": "mock-deep-10", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Porte et tour du Roi", "UPA_IDENTIFIANT": "IDP010", "NIVEAU": "immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Porte et tour du Roi", "enfants": [{"epa_id": "mock-deep-11", "protection": "classement", "appellation": "Porte du Roi", "type": "immeuble"}, {"epa_id": "mock-deep-14", "protection": "classement", "appellation": "Tour du Roi", "type": "immeuble"}]},
+  {"_id": "mock-deep-18", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Restes du Grand degré", "UPA_IDENTIFIANT": "IDP018", "NIVEAU": "immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Restes du Grand degré"},
+  {"_id": "mock-deep-19", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Tour Basse", "UPA_IDENTIFIANT": "IDP019", "NIVEAU": "immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Tour Basse"},
+  {"_id": "mock-deep-21", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Tour boucle et son bastillon | Bastillon", "UPA_IDENTIFIANT": "IDP021", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Bastillon"},
+  {"_id": "mock-deep-20", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Tour boucle et son bastillon", "UPA_IDENTIFIANT": "IDP020", "NIVEAU": "immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Tour boucle et son bastillon", "enfants": [{"epa_id": "mock-deep-21", "protection": "classement", "appellation": "Bastillon", "type": "immeuble"}]},
+  {"_id": "mock-deep-22", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Tour de l'Arcade", "UPA_IDENTIFIANT": "IDP022", "NIVEAU": "immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Tour de l'Arcade"},
+  {"_id": "mock-deep-23", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Tour de la Liberté", "UPA_IDENTIFIANT": "IDP023", "NIVEAU": "immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Tour de la Liberté"},
+  {"_id": "mock-deep-24", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Tour du nord", "UPA_IDENTIFIANT": "IDP024", "NIVEAU": "immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Tour du nord"},
+  {"_id": "mock-deep-27", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Fronts nord, est et sud de l'enceinte, avec leurs courtines, tours et poternes | Front nord | Courtine nord", "UPA_IDENTIFIANT": "IDP027", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Courtine nord"},
+  {"_id": "mock-deep-28", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Fronts nord, est et sud de l'enceinte, avec leurs courtines, tours et poternes | Front nord | Poterne nord", "UPA_IDENTIFIANT": "IDP028", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Poterne nord"},
+  {"_id": "mock-deep-26", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Fronts nord, est et sud de l'enceinte, avec leurs courtines, tours et poternes | Front nord", "UPA_IDENTIFIANT": "IDP026", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Front nord", "enfants": [{"epa_id": "mock-deep-27", "protection": "classement", "appellation": "Courtine nord", "type": "immeuble"}, {"epa_id": "mock-deep-28", "protection": "classement", "appellation": "Poterne nord", "type": "immeuble"}]},
+  {"_id": "mock-deep-29", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Fronts nord, est et sud de l'enceinte, avec leurs courtines, tours et poternes | Front est", "UPA_IDENTIFIANT": "IDP029", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Front est"},
+  {"_id": "mock-deep-31", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Fronts nord, est et sud de l'enceinte, avec leurs courtines, tours et poternes | Front sud | Courtine sud", "UPA_IDENTIFIANT": "IDP031", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Courtine sud"},
+  {"_id": "mock-deep-32", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Fronts nord, est et sud de l'enceinte, avec leurs courtines, tours et poternes | Front sud | Poterne sud", "UPA_IDENTIFIANT": "IDP032", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Poterne sud"},
+  {"_id": "mock-deep-33", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Fronts nord, est et sud de l'enceinte, avec leurs courtines, tours et poternes | Front sud | Tour sud", "UPA_IDENTIFIANT": "IDP033", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Tour sud"},
+  {"_id": "mock-deep-30", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Fronts nord, est et sud de l'enceinte, avec leurs courtines, tours et poternes | Front sud", "UPA_IDENTIFIANT": "IDP030", "NIVEAU": "partie d'immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Front sud", "enfants": [{"epa_id": "mock-deep-31", "protection": "classement", "appellation": "Courtine sud", "type": "immeuble"}, {"epa_id": "mock-deep-32", "protection": "classement", "appellation": "Poterne sud", "type": "immeuble"}, {"epa_id": "mock-deep-33", "protection": "classement", "appellation": "Tour sud", "type": "immeuble"}]},
+  {"_id": "mock-deep-25", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test) | Fronts nord, est et sud de l'enceinte, avec leurs courtines, tours et poternes", "UPA_IDENTIFIANT": "IDP025", "NIVEAU": "immeuble", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Fronts nord, est et sud de l'enceinte, avec leurs courtines, tours et poternes", "enfants": [{"epa_id": "mock-deep-26", "protection": "classement", "appellation": "Front nord", "type": "immeuble"}, {"epa_id": "mock-deep-29", "protection": "classement", "appellation": "Front est", "type": "immeuble"}, {"epa_id": "mock-deep-30", "protection": "classement", "appellation": "Front sud", "type": "immeuble"}]},
+  {"_id": "mock-deep-1", "UPA_INTITULE_COMPLET": "Remparts, enceinte de la ville et ses dépendances (Test)", "UPA_IDENTIFIANT": "IDP001", "NIVEAU": "ensemble d'immeubles", "TYPEPROTECTION": "classement", "TYPEIMMEUBLE": "immeuble", "EPA_INTITULE": "Remparts, enceinte de la ville et ses dépendances (Test)", "UPI_REFERENCE_MERIMEE": "TEST00003", "adresses": [{"rue": "Place des Remparts", "commune": "Paris", "departement_code": "75", "commune_code_insee": "75056"}], "enfants": [{"epa_id": "mock-deep-2", "protection": "classement", "appellation": "Chemin de ronde des remparts", "type": "immeuble"}, {"epa_id": "mock-deep-5", "protection": "classement", "appellation": "Échauguette nord-est", "type": "immeuble"}, {"epa_id": "mock-deep-6", "protection": "classement", "appellation": "Fontaine Saint-Symphorien", "type": "immeuble"}, {"epa_id": "mock-deep-7", "protection": "classement", "appellation": "Maison dite de l'Arcade", "type": "immeuble"}, {"epa_id": "mock-deep-10", "protection": "classement", "appellation": "Porte et tour du Roi", "type": "immeuble"}, {"epa_id": "mock-deep-18", "protection": "classement", "appellation": "Restes du Grand degré", "type": "immeuble"}, {"epa_id": "mock-deep-19", "protection": "classement", "appellation": "Tour Basse", "type": "immeuble"}, {"epa_id": "mock-deep-20", "protection": "classement", "appellation": "Tour boucle et son bastillon", "type": "immeuble"}, {"epa_id": "mock-deep-22", "protection": "classement", "appellation": "Tour de l'Arcade", "type": "immeuble"}, {"epa_id": "mock-deep-23", "protection": "classement", "appellation": "Tour de la Liberté", "type": "immeuble"}, {"epa_id": "mock-deep-24", "protection": "classement", "appellation": "Tour du nord", "type": "immeuble"}, {"epa_id": "mock-deep-25", "protection": "classement", "appellation": "Fronts nord, est et sud de l'enceinte, avec leurs courtines, tours et poternes", "type": "immeuble"}]}
+]

@@ -260,6 +260,83 @@
       "when": 1789999451472,
       "tag": "0036_military_rick_jones",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1792487882931,
+      "tag": "0037_up_unites_patrimoniales",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1794302342439,
+      "tag": "0038_fiche_monument",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1794314650686,
+      "tag": "0039_monument_alert_constat",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1795435962779,
+      "tag": "0040_suppression_pictures_merimee",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1795442304030,
+      "tag": "0041_cgu_accepted_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1795442305125,
+      "tag": "0042_fk_restrict_colonnes_obligatoires",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1795442306195,
+      "tag": "0043_attachments_is_deprecated_defaut",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1795445626016,
+      "tag": "0044_constat_validation_decided_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1795446084118,
+      "tag": "0045_attachments_is_deprecated_null",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1795446369871,
+      "tag": "0046_alert_delivery",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796820792114,
+      "tag": "0047_auth_sessions",
+      "breakpoints": true
     }
   ]
 }

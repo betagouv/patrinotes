@@ -1,4 +1,5 @@
 import { Flex } from "#components/ui/Flex.tsx";
+import { StepTitle } from "./StepTitle";
 import { Box, BoxProps, LinkBaseProps, LinkProps, Stack, styled, Typography } from "@mui/material";
 import { StateReportFormType, useIsStateReportDisabled, useStateReportFormContext } from "../utils";
 import { UseFormRegisterReturn, useWatch } from "react-hook-form";
@@ -15,12 +16,16 @@ import { PopImage, PopObjet } from "../../../db/AppSchema";
 import { useIsOnline } from "../../../hooks/useIsOnline";
 import { downloadFile } from "../../../utils";
 import { getStateReportMailName } from "@patrinotes/pdf/constat";
-import { getRouteApi } from "@tanstack/react-router";
+import { getRouteApi, Link } from "@tanstack/react-router";
 import { Divider } from "#components/ui/Divider.tsx";
 import { Spinner } from "#components/Spinner.tsx";
 import { MHAddressAutocomplete } from "../MHAddressAutocomplete";
 import { Accordion } from "#components/MUIDsfr.tsx";
 import { PlanDeSituationModal } from "./PlanDeSituationModal";
+import { MonumentUpInfos, useIsMonumentComplexe } from "../../up/MonumentUpInfos";
+import { MonumentConstatRow, useMonumentConstats } from "../../fiche/useMonumentConstats";
+import { ObjetAnnotationModal } from "../../fiche/alerts/ObjetAnnotationModal";
+import type { MonumentAlertContext } from "../../fiche/alerts/monumentAlerts";
 // import { PlanDeSituationModal } from "./PlanDeSituationModal";
 
 const routeApi = getRouteApi("/constat/$constatId");
@@ -37,9 +42,11 @@ export const MonumentHistorique = () => {
 
   const isDisabled = useIsStateReportDisabled();
   const adresse = useWatch({ control: form.control, name: "adresse" });
+  const upId = useWatch({ control: form.control, name: "up_id" });
   const [isPlanModalOpen, setIsPlanModalOpen] = useState(false);
 
   const isEditing = mode === "edit" || isCustom;
+  const isComplexe = useIsMonumentComplexe() && !isCustom;
   return (
     <Flex
       flexDirection="column"
@@ -61,21 +68,25 @@ export const MonumentHistorique = () => {
         width="100%"
         flex="1"
       >
-        <Typography
-          display={{
-            xs: "none",
-            lg: "block",
-          }}
-          fontSize="16px !important"
-          variant="h3"
-          fontWeight="500"
-          pt="0 !important"
-          component="h3"
-          mb="24px"
-          color={fr.colors.decisions.text.actionHigh.blueFrance.default}
-        >
-          Informations
-        </Typography>
+        <StepTitle mb="24px">Informations</StepTitle>
+        {referencePop && !isCustom ? (
+          <Box mb={{ xs: "8px", lg: "16px" }}>
+            <Link
+              to="/monument/$reference"
+              params={{ reference: referencePop }}
+              search={upId ? { up: upId } : {}}
+              className="fr-link fr-icon-arrow-right-line fr-link--icon-right"
+            >
+              {upId ? "Voir la fiche de l’unité patrimoniale" : "Voir la fiche du monument"}
+            </Link>
+          </Box>
+        ) : null}
+        {isComplexe ? (
+          <>
+            <MonumentUpInfos />
+            <Divider my={isEditing ? "24px" : { xs: "16px", lg: "8px" }} />
+          </>
+        ) : null}
         <Flex flexDirection={{ xs: "column", lg: "row" }} width="100%" gap={isEditing ? { xs: 0, lg: "16px" } : "16px"}>
           <Box flex="1">
             <EditableField
@@ -86,7 +97,7 @@ export const MonumentHistorique = () => {
             />
           </Box>
           <Box flex="1" mt={{ xs: isEditing ? "16px" : "0", lg: "0" }}>
-            {!isCustom ? (
+            {!isCustom && !isComplexe ? (
               <EditableField
                 label="Référence Mérimée"
                 field="reference_pop"
@@ -218,7 +229,7 @@ export const MonumentHistorique = () => {
             />
           ) : null}
         </Flex>
-        {referencePop ? <PreviousConstats referencePop={referencePop} /> : null}
+        {referencePop ? <PreviousConstats referencePop={referencePop} upId={upId ?? null} /> : null}
         {!isCustom ? <Divider my={isEditing ? "24px" : { xs: "16px", lg: "8px" }} /> : null}
         {!isCustom ? <Box>{isEditing ? <MonumentObjetsEdition /> : <MonumentObjets />}</Box> : null}
         {isEditing && !isCustom ? (
@@ -267,76 +278,19 @@ export const MonumentHistorique = () => {
   );
 };
 
-type PreviousConstatRow = {
-  id: string;
-  created_at: string | null;
-  nature_visite: string | null;
-  redacted_by: string | null;
-  titre_edifice: string | null;
-  pdf_size: number | null;
-  service_name: string | null;
-  isLocal: boolean;
-};
+type PreviousConstatRow = MonumentConstatRow;
 
-const PreviousConstats = ({ referencePop }: { referencePop: string }) => {
+/**
+ * Sent constats of the same monument. For a constat on an unité patrimoniale, only those of that UP;
+ * for the whole monument, all of them (each one labelled with its UP).
+ */
+const PreviousConstats = ({ referencePop, upId }: { referencePop: string; upId: string | null }) => {
   const { constatId } = routeApi.useParams();
-  const isOnline = useIsOnline();
-
-  // Constats already synced to this device (own service). Source of truth when offline,
-  // and used to decide whether a constat can be opened in-app or must be downloaded.
-  const localQuery = useDbQuery(
-    db
-      .selectFrom("state_report")
-      .selectAll()
-      .where("reference_pop", "like", "%" + referencePop.trim())
-      .where("id", "<>", constatId ?? "")
-      .where("disabled", "<>", 1)
-      .where("attachment_id", "is not", null)
-      .orderBy("created_at", "desc"),
-    [referencePop],
-  );
-
-  // Constats made on the same historic monument by any service sharing its department.
-  const remoteQuery = useQuery({
-    queryKey: ["previous-constats", referencePop],
-    queryFn: () => api.get("/api/state-report/previous", { query: { referencePop } }),
-    enabled: isOnline && !!referencePop && referencePop !== "CUSTOM",
-    retry: false,
-  });
+  const { rows: allRows } = useMonumentConstats(referencePop, constatId);
 
   if (!referencePop || referencePop === "CUSTOM") return null;
 
-  const local = (localQuery.data ?? []).filter((c) => c.id !== constatId);
-  const localById = new Map(local.map((c) => [c.id, c]));
-  const remote = (remoteQuery.data ?? []).filter((c) => c.id !== constatId);
-  const remoteIds = new Set(remote.map((c) => c.id));
-
-  const rows: PreviousConstatRow[] = [
-    ...remote.map((c) => ({
-      id: c.id,
-      created_at: c.created_at,
-      nature_visite: c.nature_visite,
-      redacted_by: c.redacted_by,
-      titre_edifice: c.titre_edifice,
-      pdf_size: c.pdf_size,
-      service_name: c.service_name,
-      isLocal: localById.has(c.id),
-    })),
-    // keep local constats the backend didn't return (offline, or department mismatch)
-    ...local
-      .filter((c) => !remoteIds.has(c.id))
-      .map((c) => ({
-        id: c.id,
-        created_at: c.created_at,
-        nature_visite: c.nature_visite,
-        redacted_by: c.redacted_by,
-        titre_edifice: c.titre_edifice,
-        pdf_size: c.pdf_size,
-        service_name: null,
-        isLocal: true,
-      })),
-  ].sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""));
-
+  const rows = upId ? allRows.filter((c) => c.up_id === upId) : allRows;
   if (!rows.length) return null;
 
   return (
@@ -365,7 +319,10 @@ const PreviousConstatsList = ({ constats }: { constats: PreviousConstatRow[] }) 
       })) as string;
       const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
       const blob = new Blob([bytes], { type: "application/pdf" });
-      downloadFile(URL.createObjectURL(blob), getStateReportMailName({ titre_edifice: constat.titre_edifice ?? undefined }));
+      downloadFile(
+        URL.createObjectURL(blob),
+        getStateReportMailName({ titre_edifice: constat.titre_edifice ?? undefined }),
+      );
     },
   });
 
@@ -374,7 +331,7 @@ const PreviousConstatsList = ({ constats }: { constats: PreviousConstatRow[] }) 
       {constats.map((constat, index) => {
         const label = `${new Date(constat.created_at!).toLocaleDateString("fr-FR")} - visite ${
           constat.nature_visite === "complète" ? "complète" : "partielle"
-        }`;
+        }${constat.up_intitule ? ` - ${constat.up_intitule}` : ""}`;
         const isDownloading = downloadMutation.isPending && downloadMutation.variables?.id === constat.id;
 
         return (
@@ -428,7 +385,9 @@ const PreviousConstatsList = ({ constats }: { constats: PreviousConstatRow[] }) 
 const MonumentObjetsEdition = () => {
   return (
     <Stack>
-      <Typography fontWeight="bold">Objets mobiliers conservés</Typography>
+      <Typography component="h3" color="inherit" fontWeight="bold">
+        Objets mobiliers conservés
+      </Typography>
       <Typography>
         Vous ne pouvez pas modifier ces informations. Toutefois, vous pouvez{" "}
         <a className="fr-link">signaler une alerte</a> si vous remarquez l’absence ou une détérioration d’un objet
@@ -481,8 +440,11 @@ const MonumentObjets = () => {
 
   return (
     <>
-      <Typography variant="subtitle1" fontWeight="bold" mb="16px">
+      <Typography component="h3" color="inherit" variant="subtitle1" fontWeight="bold" mb="8px">
         Objets mobiliers conservés
+      </Typography>
+      <Typography mb="16px" color={fr.colors.decisions.text.mention.grey.default}>
+        Consultez la fiche d’un objet, annotez-le rapidement ou déclenchez une alerte.
       </Typography>
       {objetsQuery.isLoading ? (
         <Box mb="16px" mt="64px">
@@ -492,7 +454,7 @@ const MonumentObjets = () => {
         <>
           <Stack width="100%" gap="16px">
             {objetsQuery.data?.pages.filter(Boolean).map((page) => (
-              <MonumentObjetPage popObjets={page.objets} />
+              <MonumentObjetPage key={page.offset} popObjets={page.objets} />
             ))}
           </Stack>
           {shouldShowLoadMore ? (
@@ -511,6 +473,37 @@ const MonumentObjets = () => {
 };
 
 const MonumentObjetPage = ({ popObjets }: { popObjets: PopObjet[] }) => {
+  const form = useStateReportFormContext();
+  const [referencePop, titreEdifice, commune] = useWatch({
+    control: form.control,
+    name: ["reference_pop", "titre_edifice", "commune"],
+  });
+  const { constatId } = routeApi.useParams();
+  const [annotated, setAnnotated] = useState<PopObjet | null>(null);
+  // an annotation is about the objet, kept on its fiche (not tied to an UP); the constat only lets it be reopened
+  const context: MonumentAlertContext = {
+    referencePop: (referencePop ?? "").trim(),
+    titreEdifice: titreEdifice ?? null,
+    commune: commune ?? null,
+    stateReportId: constatId,
+  };
+
+  // annotations already made during this constat, newest first: one per objet is reopened
+  const annotationsQuery = useDbQuery(
+    db
+      .selectFrom("monument_alert")
+      .select(["id", "objet_reference"])
+      .where("state_report_id", "=", constatId)
+      .where("kind", "=", "annotation")
+      .where("status", "=", "submitted")
+      .orderBy("submitted_at", "desc"),
+    [constatId],
+  );
+  const annotationByObjet = new Map<string, string>();
+  for (const row of annotationsQuery.data ?? []) {
+    if (row.objet_reference && !annotationByObjet.has(row.objet_reference))
+      annotationByObjet.set(row.objet_reference, row.id);
+  }
   const imagesQuery = useQuery({
     queryKey: ["pop-images-for-objets", popObjets.map((o) => o.reference)],
     queryFn: async () => {
@@ -535,6 +528,8 @@ const MonumentObjetPage = ({ popObjets }: { popObjets: PopObjet[] }) => {
               key={obj.id}
               popObjet={obj}
               images={images.filter((img) => img.reference === obj.reference)}
+              isAnnotated={annotationByObjet.has(obj.reference ?? "")}
+              onAnnotate={() => setAnnotated(obj)}
             />
           ))}
         </Flex>
@@ -543,49 +538,95 @@ const MonumentObjetPage = ({ popObjets }: { popObjets: PopObjet[] }) => {
           <Typography>Ce monument ne contient pas d’objets mobiliers.</Typography>
         </Flex>
       )}
+      {annotated?.reference ? (
+        <ObjetAnnotationModal
+          open
+          key={annotated.reference}
+          existingAlertId={annotationByObjet.get(annotated.reference) ?? null}
+          onClose={() => setAnnotated(null)}
+          context={{ ...context, objetReference: annotated.reference, objetTitre: annotated.titre_editorial }}
+        />
+      ) : null}
     </>
   );
 };
 
-const MonumentObjetItem = ({ popObjet, images }: { popObjet: PopObjet; images: PopImage[] }) => {
+/** As in the prototype: the whole card opens the « Annotations de visite » of the objet. */
+const MonumentObjetItem = ({
+  popObjet,
+  images,
+  isAnnotated,
+  onAnnotate,
+}: {
+  popObjet: PopObjet;
+  images: PopImage[];
+  /** an annotation was already made on this objet during the constat */
+  isAnnotated: boolean;
+  onAnnotate: () => void;
+}) => {
+  const titre = popObjet.titre_editorial || popObjet.reference;
   return (
     <Flex
-      component="a"
-      // @ts-ignore mui error
-      href={`https://pop.culture.gouv.fr/notice/palissy/${popObjet.reference}`}
-      target="_blank"
-      title="pop.culture.gouv.fr - ouvre une nouvelle fenêtre"
-      rel="noopener external"
+      position="relative"
       flexDirection="column"
       flex="1"
+      gap="8px"
       border="1px solid"
       borderColor={fr.colors.decisions.border.default.grey.default}
-      gap="8px"
       minWidth={{ xs: "100%", lg: "calc(50% - 8px)" }}
       maxWidth={{ xs: "100%", lg: "calc(50% - 8px)" }}
       sx={{
-        "::after": {
-          display: "none",
-        },
+        "&:hover": { bgcolor: fr.colors.decisions.background.default.grey.hover },
+        "&:focus-within": { outline: "2px solid #0a76f6", outlineOffset: "2px" },
       }}
     >
       <Box
         component="img"
         height="216px"
+        alt=""
         src={images?.[0]?.url ? images[0].url : "/objet-sans-image.png"}
         sx={{
           objectFit: "cover",
         }}
       />
       <Flex flexDirection="column" justifyContent="space-between" px="16px" gap={"8px"} py="16px" height="100%">
-        <Typography fontSize="20px" color={fr.colors.decisions.text.actionHigh.blueFrance.default} fontWeight="bold">
-          {popObjet.titre_editorial}
-        </Typography>
+        <Box
+          component="button"
+          type="button"
+          onClick={onAnnotate}
+          aria-haspopup="dialog"
+          title={isAnnotated ? `Voir l’annotation de ${titre}` : `Annoter ${titre}`}
+          p="0"
+          border="none"
+          bgcolor="transparent"
+          textAlign="left"
+          fontSize="20px"
+          fontWeight="bold"
+          lineHeight="28px"
+          color={fr.colors.decisions.text.actionHigh.blueFrance.default}
+          sx={{
+            cursor: "pointer",
+            "&:focus-visible": { outline: "none" },
+            // the whole card is clickable
+            "&::after": { content: '""', position: "absolute", inset: 0 },
+          }}
+        >
+          {titre}
+        </Box>
+        {isAnnotated ? (
+          <p
+            className="fr-badge fr-badge--sm fr-badge--success fr-badge--no-icon"
+            style={{ margin: 0, alignSelf: "flex-start" }}
+          >
+            Annoté
+          </p>
+        ) : null}
         <Flex alignItems="center" justifyContent="space-between">
           <Typography fontSize="12px" color={fr.colors.decisions.text.mention.grey.default}>
             {popObjet.reference}
           </Typography>
           <Box
+            aria-hidden="true"
             color={fr.colors.decisions.text.actionHigh.blueFrance.default}
             className="fr-icon fr-icon-arrow-right-line"
           />

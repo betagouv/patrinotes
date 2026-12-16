@@ -13,6 +13,7 @@ import { fr } from "@codegouvfr/react-dsfr";
 import RadioButtons from "@codegouvfr/react-dsfr/RadioButtons";
 import { useState } from "react";
 import { downloadFile } from "../utils";
+import { format } from "date-fns";
 
 export const Route = createFileRoute("/constat-validation/$token")({
   component: ConstatValidationPage,
@@ -29,10 +30,11 @@ function ConstatValidationPage() {
     queryKey: ["constat-validation", token],
     queryFn: () =>
       ofetch<{
-        stateReport: { id: string; titre_edifice: string | null; commune: string | null; date_visite: string | null };
-        pdfUrl: string;
+        // only while the decision is pending
+        stateReport?: { id: string; titre_edifice: string | null; commune: string | null; date_visite: string | null };
+        pdfUrl?: string;
         status: string;
-        comment: string | null;
+        decidedAt?: string | null;
       }>(`${ENV.VITE_BACKEND_URL}/api/constat-validation/${token}`),
     retry: false,
   });
@@ -70,7 +72,9 @@ function ConstatValidationPage() {
     return (
       <Center mt="40px">
         <Stack maxWidth="600px" textAlign="center" gap="16px">
-          <Typography variant="h4">Lien de validation invalide</Typography>
+          <Typography variant="h4" component="h1">
+            Lien de validation invalide
+          </Typography>
           <Typography>
             {status === 410 ? "Ce lien de validation a expiré." : "Ce lien est introuvable ou a déjà été traité."}
           </Typography>
@@ -85,7 +89,9 @@ function ConstatValidationPage() {
     return (
       <Center mt="40px">
         <Stack maxWidth="600px" textAlign="center" gap="16px">
-          <Typography variant="h4">Constat accepté</Typography>
+          <Typography variant="h4" component="h1">
+            Constat accepté
+          </Typography>
           <Typography>Ce constat a été accepté et envoyé aux destinataires.</Typography>
           {submittedComment && <Typography>Commentaire : {submittedComment}</Typography>}
         </Stack>
@@ -97,34 +103,28 @@ function ConstatValidationPage() {
     return (
       <Center mt="40px">
         <Stack maxWidth="600px" textAlign="center" gap="16px">
-          <Typography variant="h4">Constat refusé</Typography>
+          <Typography variant="h4" component="h1">
+            Constat refusé
+          </Typography>
           {submittedComment && <Typography>Commentaire : {submittedComment}</Typography>}
         </Stack>
       </Center>
     );
   }
 
-  const { stateReport, status, comment } = query.data!;
-  const title = stateReport?.titre_edifice ?? "Constat d'état";
+  const { status, decidedAt } = query.data!;
 
-  if (status === "accepted") {
+  // Already decided: the link no longer shows the constat nor its PDF (SEC-08), only the decision and its date.
+  if (status === "accepted" || status === "declined") {
+    const decision = status === "accepted" ? "accepté" : "refusé";
+    const date = decidedAt ? ` le ${format(new Date(decidedAt), "dd/MM/yyyy")}` : "";
     return (
       <Center mt="40px">
         <Stack maxWidth="600px" textAlign="center" gap="16px">
-          <Typography variant="h4">Constat accepté</Typography>
-          <Typography>Ce constat a été accepté et envoyé aux destinataires.</Typography>
-          {comment && <Typography>Commentaire : {comment}</Typography>}
-        </Stack>
-      </Center>
-    );
-  }
-
-  if (status === "declined") {
-    return (
-      <Center mt="40px">
-        <Stack maxWidth="600px" textAlign="center" gap="16px">
-          <Typography variant="h4">Constat refusé</Typography>
-          {comment && <Typography>Commentaire : {comment}</Typography>}
+          <Typography variant="h4" component="h1">
+            {status === "accepted" ? "Constat accepté" : "Constat refusé"}
+          </Typography>
+          <Typography>{`Ce constat a déjà été ${decision}${date}.`}</Typography>
         </Stack>
       </Center>
     );
@@ -146,7 +146,7 @@ function ConstatValidationPage() {
           gap="24px"
         >
           <Flex flexDirection="column" flex="1">
-            <Typography component="h2" fontSize="20px" fontWeight="bold" alignSelf="flex-start">
+            <Typography component="h1" fontSize="20px" fontWeight="bold" alignSelf="flex-start">
               Validation du constat d'état
             </Typography>
 
@@ -204,7 +204,13 @@ function ConstatValidationPage() {
             {(acceptMutation.isError || declineMutation.isError) && (
               <Typography color="error">Une erreur est survenue. Veuillez réessayer.</Typography>
             )}
-            <Button size="large" priority="secondary" iconId="ri-download-line" onClick={() => downloadFile(pdfUrl)}>
+            <Button
+              size="large"
+              priority="secondary"
+              iconId="ri-download-line"
+              onClick={() => downloadFile(pdfUrl)}
+              id="constat-validation-download"
+            >
               Télécharger le document
             </Button>
           </Flex>
@@ -218,7 +224,12 @@ function ConstatValidationPage() {
         gap="16px"
       >
         <Box width="100%">
-          <PDFViewerPaginated url={pdfUrl} />
+          {/* le bouton « Télécharger le document » donne l'alternative accessible à la prévisualisation */}
+          <PDFViewerPaginated
+            url={pdfUrl}
+            ariaLabel="Prévisualisation du constat"
+            describedBy="constat-validation-download"
+          />
         </Box>
       </Flex>
     </Box>

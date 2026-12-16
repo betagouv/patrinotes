@@ -13,15 +13,19 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as ServiceRouteImport } from './routes/service'
 import { Route as PolitiqueConfidentialiteRouteImport } from './routes/politique-confidentialite'
+import { Route as PlanDuSiteRouteImport } from './routes/plan-du-site'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as InscriptionRouteImport } from './routes/inscription'
 import { Route as ConnexionRouteImport } from './routes/connexion'
 import { Route as CompteRouteImport } from './routes/compte'
 import { Route as CguRouteImport } from './routes/cgu'
+import { Route as AuthCallbackRouteImport } from './routes/auth-callback'
 import { Route as AccountRouteImport } from './routes/account'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ResetPasswordLinkRouteImport } from './routes/reset-password.$link'
+import { Route as MonumentIndexRouteImport } from './routes/monument.index'
 import { Route as PdfReportIdRouteImport } from './routes/pdf.$reportId'
+import { Route as ObjetReferenceRouteImport } from './routes/objet.$reference'
+import { Route as MonumentReferenceRouteImport } from './routes/monument.$reference'
 import { Route as EditReportIdRouteImport } from './routes/edit.$reportId'
 import { Route as ConstatConstatIdRouteImport } from './routes/constat.$constatId'
 import { Route as ConstatValidationTokenRouteImport } from './routes/constat-validation.$token'
@@ -30,7 +34,6 @@ import { Route as ConstatConstatIdPdfRouteImport } from './routes/constat_.$cons
 const StatsLazyRouteImport = createFileRoute('/stats')()
 const AdminLazyRouteImport = createFileRoute('/admin')()
 const AccessibiliteLazyRouteImport = createFileRoute('/accessibilite')()
-const ResetPasswordIndexLazyRouteImport = createFileRoute('/reset-password/')()
 
 const StatsLazyRoute = StatsLazyRouteImport.update({
   id: '/stats',
@@ -58,6 +61,11 @@ const PolitiqueConfidentialiteRoute =
     path: '/politique-confidentialite',
     getParentRoute: () => rootRouteImport,
   } as any)
+const PlanDuSiteRoute = PlanDuSiteRouteImport.update({
+  id: '/plan-du-site',
+  path: '/plan-du-site',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MentionsLegalesRoute = MentionsLegalesRouteImport.update({
   id: '/mentions-legales',
   path: '/mentions-legales',
@@ -83,6 +91,11 @@ const CguRoute = CguRouteImport.update({
   path: '/cgu',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth-callback',
+  path: '/auth-callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AccountRoute = AccountRouteImport.update({
   id: '/account',
   path: '/account',
@@ -93,21 +106,24 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ResetPasswordIndexLazyRoute = ResetPasswordIndexLazyRouteImport.update({
-  id: '/reset-password/',
-  path: '/reset-password/',
-  getParentRoute: () => rootRouteImport,
-} as any).lazy(() =>
-  import('./routes/reset-password.index.lazy').then((d) => d.Route),
-)
-const ResetPasswordLinkRoute = ResetPasswordLinkRouteImport.update({
-  id: '/reset-password/$link',
-  path: '/reset-password/$link',
+const MonumentIndexRoute = MonumentIndexRouteImport.update({
+  id: '/monument/',
+  path: '/monument/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PdfReportIdRoute = PdfReportIdRouteImport.update({
   id: '/pdf/$reportId',
   path: '/pdf/$reportId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ObjetReferenceRoute = ObjetReferenceRouteImport.update({
+  id: '/objet/$reference',
+  path: '/objet/$reference',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MonumentReferenceRoute = MonumentReferenceRouteImport.update({
+  id: '/monument/$reference',
+  path: '/monument/$reference',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EditReportIdRoute = EditReportIdRouteImport.update({
@@ -134,11 +150,13 @@ const ConstatConstatIdPdfRoute = ConstatConstatIdPdfRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/auth-callback': typeof AuthCallbackRoute
   '/cgu': typeof CguRoute
   '/compte': typeof CompteRoute
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/plan-du-site': typeof PlanDuSiteRoute
   '/politique-confidentialite': typeof PolitiqueConfidentialiteRoute
   '/service': typeof ServiceRoute
   '/accessibilite': typeof AccessibiliteLazyRoute
@@ -147,19 +165,22 @@ export interface FileRoutesByFullPath {
   '/constat-validation/$token': typeof ConstatValidationTokenRoute
   '/constat/$constatId': typeof ConstatConstatIdRoute
   '/edit/$reportId': typeof EditReportIdRoute
+  '/monument/$reference': typeof MonumentReferenceRoute
+  '/objet/$reference': typeof ObjetReferenceRoute
   '/pdf/$reportId': typeof PdfReportIdRoute
-  '/reset-password/$link': typeof ResetPasswordLinkRoute
-  '/reset-password/': typeof ResetPasswordIndexLazyRoute
+  '/monument/': typeof MonumentIndexRoute
   '/constat/$constatId/pdf': typeof ConstatConstatIdPdfRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/auth-callback': typeof AuthCallbackRoute
   '/cgu': typeof CguRoute
   '/compte': typeof CompteRoute
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/plan-du-site': typeof PlanDuSiteRoute
   '/politique-confidentialite': typeof PolitiqueConfidentialiteRoute
   '/service': typeof ServiceRoute
   '/accessibilite': typeof AccessibiliteLazyRoute
@@ -168,20 +189,23 @@ export interface FileRoutesByTo {
   '/constat-validation/$token': typeof ConstatValidationTokenRoute
   '/constat/$constatId': typeof ConstatConstatIdRoute
   '/edit/$reportId': typeof EditReportIdRoute
+  '/monument/$reference': typeof MonumentReferenceRoute
+  '/objet/$reference': typeof ObjetReferenceRoute
   '/pdf/$reportId': typeof PdfReportIdRoute
-  '/reset-password/$link': typeof ResetPasswordLinkRoute
-  '/reset-password': typeof ResetPasswordIndexLazyRoute
+  '/monument': typeof MonumentIndexRoute
   '/constat/$constatId/pdf': typeof ConstatConstatIdPdfRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/account': typeof AccountRoute
+  '/auth-callback': typeof AuthCallbackRoute
   '/cgu': typeof CguRoute
   '/compte': typeof CompteRoute
   '/connexion': typeof ConnexionRoute
   '/inscription': typeof InscriptionRoute
   '/mentions-legales': typeof MentionsLegalesRoute
+  '/plan-du-site': typeof PlanDuSiteRoute
   '/politique-confidentialite': typeof PolitiqueConfidentialiteRoute
   '/service': typeof ServiceRoute
   '/accessibilite': typeof AccessibiliteLazyRoute
@@ -190,9 +214,10 @@ export interface FileRoutesById {
   '/constat-validation/$token': typeof ConstatValidationTokenRoute
   '/constat/$constatId': typeof ConstatConstatIdRoute
   '/edit/$reportId': typeof EditReportIdRoute
+  '/monument/$reference': typeof MonumentReferenceRoute
+  '/objet/$reference': typeof ObjetReferenceRoute
   '/pdf/$reportId': typeof PdfReportIdRoute
-  '/reset-password/$link': typeof ResetPasswordLinkRoute
-  '/reset-password/': typeof ResetPasswordIndexLazyRoute
+  '/monument/': typeof MonumentIndexRoute
   '/constat_/$constatId/pdf': typeof ConstatConstatIdPdfRoute
 }
 export interface FileRouteTypes {
@@ -200,11 +225,13 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/account'
+    | '/auth-callback'
     | '/cgu'
     | '/compte'
     | '/connexion'
     | '/inscription'
     | '/mentions-legales'
+    | '/plan-du-site'
     | '/politique-confidentialite'
     | '/service'
     | '/accessibilite'
@@ -213,19 +240,22 @@ export interface FileRouteTypes {
     | '/constat-validation/$token'
     | '/constat/$constatId'
     | '/edit/$reportId'
+    | '/monument/$reference'
+    | '/objet/$reference'
     | '/pdf/$reportId'
-    | '/reset-password/$link'
-    | '/reset-password/'
+    | '/monument/'
     | '/constat/$constatId/pdf'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/account'
+    | '/auth-callback'
     | '/cgu'
     | '/compte'
     | '/connexion'
     | '/inscription'
     | '/mentions-legales'
+    | '/plan-du-site'
     | '/politique-confidentialite'
     | '/service'
     | '/accessibilite'
@@ -234,19 +264,22 @@ export interface FileRouteTypes {
     | '/constat-validation/$token'
     | '/constat/$constatId'
     | '/edit/$reportId'
+    | '/monument/$reference'
+    | '/objet/$reference'
     | '/pdf/$reportId'
-    | '/reset-password/$link'
-    | '/reset-password'
+    | '/monument'
     | '/constat/$constatId/pdf'
   id:
     | '__root__'
     | '/'
     | '/account'
+    | '/auth-callback'
     | '/cgu'
     | '/compte'
     | '/connexion'
     | '/inscription'
     | '/mentions-legales'
+    | '/plan-du-site'
     | '/politique-confidentialite'
     | '/service'
     | '/accessibilite'
@@ -255,20 +288,23 @@ export interface FileRouteTypes {
     | '/constat-validation/$token'
     | '/constat/$constatId'
     | '/edit/$reportId'
+    | '/monument/$reference'
+    | '/objet/$reference'
     | '/pdf/$reportId'
-    | '/reset-password/$link'
-    | '/reset-password/'
+    | '/monument/'
     | '/constat_/$constatId/pdf'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRoute: typeof AccountRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
   CguRoute: typeof CguRoute
   CompteRoute: typeof CompteRoute
   ConnexionRoute: typeof ConnexionRoute
   InscriptionRoute: typeof InscriptionRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
+  PlanDuSiteRoute: typeof PlanDuSiteRoute
   PolitiqueConfidentialiteRoute: typeof PolitiqueConfidentialiteRoute
   ServiceRoute: typeof ServiceRoute
   AccessibiliteLazyRoute: typeof AccessibiliteLazyRoute
@@ -277,9 +313,10 @@ export interface RootRouteChildren {
   ConstatValidationTokenRoute: typeof ConstatValidationTokenRoute
   ConstatConstatIdRoute: typeof ConstatConstatIdRoute
   EditReportIdRoute: typeof EditReportIdRoute
+  MonumentReferenceRoute: typeof MonumentReferenceRoute
+  ObjetReferenceRoute: typeof ObjetReferenceRoute
   PdfReportIdRoute: typeof PdfReportIdRoute
-  ResetPasswordLinkRoute: typeof ResetPasswordLinkRoute
-  ResetPasswordIndexLazyRoute: typeof ResetPasswordIndexLazyRoute
+  MonumentIndexRoute: typeof MonumentIndexRoute
   ConstatConstatIdPdfRoute: typeof ConstatConstatIdPdfRoute
 }
 
@@ -320,6 +357,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PolitiqueConfidentialiteRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/plan-du-site': {
+      id: '/plan-du-site'
+      path: '/plan-du-site'
+      fullPath: '/plan-du-site'
+      preLoaderRoute: typeof PlanDuSiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mentions-legales': {
       id: '/mentions-legales'
       path: '/mentions-legales'
@@ -355,6 +399,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CguRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth-callback': {
+      id: '/auth-callback'
+      path: '/auth-callback'
+      fullPath: '/auth-callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/account': {
       id: '/account'
       path: '/account'
@@ -369,18 +420,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/reset-password/': {
-      id: '/reset-password/'
-      path: '/reset-password'
-      fullPath: '/reset-password/'
-      preLoaderRoute: typeof ResetPasswordIndexLazyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/reset-password/$link': {
-      id: '/reset-password/$link'
-      path: '/reset-password/$link'
-      fullPath: '/reset-password/$link'
-      preLoaderRoute: typeof ResetPasswordLinkRouteImport
+    '/monument/': {
+      id: '/monument/'
+      path: '/monument'
+      fullPath: '/monument/'
+      preLoaderRoute: typeof MonumentIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/pdf/$reportId': {
@@ -388,6 +432,20 @@ declare module '@tanstack/react-router' {
       path: '/pdf/$reportId'
       fullPath: '/pdf/$reportId'
       preLoaderRoute: typeof PdfReportIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/objet/$reference': {
+      id: '/objet/$reference'
+      path: '/objet/$reference'
+      fullPath: '/objet/$reference'
+      preLoaderRoute: typeof ObjetReferenceRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/monument/$reference': {
+      id: '/monument/$reference'
+      path: '/monument/$reference'
+      fullPath: '/monument/$reference'
+      preLoaderRoute: typeof MonumentReferenceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/edit/$reportId': {
@@ -424,11 +482,13 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRoute: AccountRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
   CguRoute: CguRoute,
   CompteRoute: CompteRoute,
   ConnexionRoute: ConnexionRoute,
   InscriptionRoute: InscriptionRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
+  PlanDuSiteRoute: PlanDuSiteRoute,
   PolitiqueConfidentialiteRoute: PolitiqueConfidentialiteRoute,
   ServiceRoute: ServiceRoute,
   AccessibiliteLazyRoute: AccessibiliteLazyRoute,
@@ -437,9 +497,10 @@ const rootRouteChildren: RootRouteChildren = {
   ConstatValidationTokenRoute: ConstatValidationTokenRoute,
   ConstatConstatIdRoute: ConstatConstatIdRoute,
   EditReportIdRoute: EditReportIdRoute,
+  MonumentReferenceRoute: MonumentReferenceRoute,
+  ObjetReferenceRoute: ObjetReferenceRoute,
   PdfReportIdRoute: PdfReportIdRoute,
-  ResetPasswordLinkRoute: ResetPasswordLinkRoute,
-  ResetPasswordIndexLazyRoute: ResetPasswordIndexLazyRoute,
+  MonumentIndexRoute: MonumentIndexRoute,
   ConstatConstatIdPdfRoute: ConstatConstatIdPdfRoute,
 }
 export const routeTree = rootRouteImport

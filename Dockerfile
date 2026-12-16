@@ -1,18 +1,7 @@
 ################################
 # BASE IMAGE FOR EVERY SERVICE #
 ################################
-FROM node:20.11-alpine AS with-pnpm
-RUN apk add --no-cache \
-build-base \
-g++ \
-cairo-dev \
-jpeg-dev \
-pango-dev \
-giflib-dev \
-pixman-dev \
-pangomm-dev \
-libjpeg-turbo-dev \
-freetype-dev 
+FROM node:22.23-alpine AS with-pnpm
 RUN npm i -g pnpm@10.12.4
 
 ################################
@@ -22,7 +11,6 @@ FROM with-pnpm AS with-deps
 WORKDIR /usr/src/app
 
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY patches ./patches/
 
 COPY packages/backend/package.json ./packages/backend/
 COPY packages/pdf/package.json ./packages/pdf/
@@ -49,7 +37,11 @@ COPY db/ ./db/
 COPY --from=with-deps /usr/src/app/packages/backend/node_modules ./packages/backend/node_modules
 
 RUN pnpm backend build
-CMD pnpm migration:up;pnpm backend start
+# Commit SHA passed by the CI (build-args), read by Sentry as the release; empty in local builds
+ARG SENTRY_RELEASE
+ENV SENTRY_RELEASE=$SENTRY_RELEASE
+# Migration puis serveur ; le conteneur s'arrête si la migration échoue (voir docker-start.sh)
+CMD ["sh", "/usr/src/app/packages/backend/docker-start.sh"]
 
 
 ################################

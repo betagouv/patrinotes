@@ -1,8 +1,41 @@
-import { test, expect } from "@playwright/test";
-import { mockUsers, signup, fillMinimalConstat, finalizeConstat } from "./utils";
+import { test, expect, type Locator, type Page } from "@playwright/test";
+import { mockUsers, signup, fillMinimalConstat, finalizeConstat, waitForPdfPreview } from "./utils";
 import { resetDatabase } from "./setup";
 import { db } from "../packages/backend/src/db/db";
 import { v4 } from "uuid";
+
+/**
+ * Fills an alert comment and waits until it reaches the database (saved after a debounce, then uploaded by PowerSync).
+ * An alert without comment is not sent.
+ */
+const fillAlertComment = async (textarea: Locator, text: string) => {
+  await textarea.fill(text);
+  await expect
+    .poll(
+      async () =>
+        (await db.selectFrom("state_report_alert").select("id").where("commentaires", "=", text).execute()).length,
+      { timeout: 10_000 },
+    )
+    .toBeGreaterThan(0);
+};
+
+/**
+ * Saves the alert emails of the service page and waits until they reach the database (uploaded by PowerSync).
+ * Saved once, right after signup: the page waits for the service to be synced before editing it.
+ */
+const saveAlertEmails = async (page: Page, emails: Record<string, string>) => {
+  const alertesForm = page.locator("form").filter({ has: page.getByLabel("Courriel CRMH") });
+  for (const [label, email] of Object.entries(emails)) await page.getByLabel(label).fill(email);
+  await alertesForm.getByRole("button", { name: "Enregistrer" }).click();
+  await expect
+    .poll(
+      async () =>
+        (await db.selectFrom("service").where("id", "=", "service-1").select("courriel_crmh").executeTakeFirst())
+          ?.courriel_crmh,
+      { timeout: 30_000 },
+    )
+    .toBe(emails["Courriel CRMH"]);
+};
 
 test.describe("Constat with alerts flow", () => {
   test.beforeAll(async () => {
@@ -31,19 +64,12 @@ test.describe("Constat with alerts flow", () => {
     // Scroll to alertes-mh section
     await page.locator("#alertes-mh").scrollIntoViewIfNeeded();
 
-    await page.getByLabel("Courriel CRMH").waitFor();
-    await page.getByLabel("Courriel CRMH").fill("crmh-alert@test.com");
-    await page.getByLabel("Courriel CAOA").fill("caoa-alert@test.com");
-    await page.getByLabel("Courriel UDAP").fill("udap-alert@test.com");
-    await page.getByLabel("Courriel SRA").fill("sra-alert@test.com");
-
-    // Save — there are multiple "Enregistrer" buttons on the page; target the one in the Alertes MH form
-    // which is the form containing the CRMH input
-    const alertesForm = page.locator("form").filter({ has: page.getByLabel("Courriel CRMH") });
-    await alertesForm.getByRole("button", { name: "Enregistrer" }).click();
-
-    // Wait a moment for the save to complete
-    await page.waitForResponse((response) => response.url().includes("/upload-data") && response.status() === 200);
+    await saveAlertEmails(page, {
+      "Courriel CRMH": "crmh-alert@test.com",
+      "Courriel CAOA": "caoa-alert@test.com",
+      "Courriel UDAP": "udap-alert@test.com",
+      "Courriel SRA": "sra-alert@test.com",
+    });
 
     // ---------------------------------------------------------------------------
     // Step 3-6: Create a new constat, select monument, fill contexte-visite
@@ -55,7 +81,7 @@ test.describe("Constat with alerts flow", () => {
     // ---------------------------------------------------------------------------
     // Step 7: Open Alertes panel
     // ---------------------------------------------------------------------------
-    await page.getByRole("button", { name: "Alertes" }).click();
+    await page.getByRole("button", { name: /Signaler une alerte/ }).click();
 
     // Wait for the alerts drawer to open (MuiDrawer-paper is the stable container)
     const drawer = page.locator(".MuiDrawer-paper");
@@ -67,7 +93,10 @@ test.describe("Constat with alerts flow", () => {
     // ---------------------------------------------------------------------------
     await drawer.getByRole("button", { name: /Édifice en péril/ }).click();
     await drawer.locator("textarea").waitFor();
-    await drawer.locator("textarea").fill("Des fissures importantes sont visibles sur la façade principale.");
+    await fillAlertComment(
+      drawer.locator("textarea"),
+      "Des fissures importantes sont visibles sur la façade principale.",
+    );
     await drawer.getByRole("button", { name: "Valider" }).click();
 
     // Wait to go back to section list
@@ -78,7 +107,7 @@ test.describe("Constat with alerts flow", () => {
     // ---------------------------------------------------------------------------
     await drawer.getByRole("button", { name: /Abords de l/ }).click();
     await drawer.locator("textarea").waitFor();
-    await drawer.locator("textarea").fill("Végétation envahissante menaçant les fondations.");
+    await fillAlertComment(drawer.locator("textarea"), "Végétation envahissante menaçant les fondations.");
 
     // Open email editing mode
     await drawer.getByRole("button", { name: "Modifier" }).click();
@@ -88,10 +117,34 @@ test.describe("Constat with alerts flow", () => {
 
     // Fill the last "additional-email" input that appeared
     const additionalEmailInputs = drawer.locator('input[autocomplete^="additional-email"]');
-    await additionalEmailInputs.last().fill("extra-alert@test.com");
 
-    // Wait for debounce to flush
-    await page.waitForTimeout(700);
+    // an alert goes to 20 addresses at most, its services' ones included: a paste of too many
+    // keeps the first ones, the message shows under the fields and no field can be added
+    const limitMessage = drawer.getByText("20 destinataires au maximum par envoi.");
+    const mandatoryValues = await drawer.locator('input[autocomplete^="mandatory-email"]').evaluateAll((inputs) =>
+      inputs.map((input) => (input as HTMLInputElement).value.trim().toLowerCase()).filter(Boolean),
+    );
+    const mandatoryCount = new Set(mandatoryValues).size;
+    const tooMany = Array.from({ length: 25 }, (_, i) => `limite${i + 1}@test.com`);
+    await additionalEmailInputs.last().fill(tooMany.join(","));
+    await expect(limitMessage).toBeVisible();
+    await expect(additionalEmailInputs.last()).toHaveValue(tooMany.slice(0, 20 - mandatoryCount).join(","));
+    await drawer.getByRole("button", { name: /Ajouter un destinataire/ }).click();
+    await expect(additionalEmailInputs).toHaveCount(1);
+    // replacing them hides the message
+    await additionalEmailInputs.last().fill("extra-alert@test.com");
+    await expect(limitMessage).toHaveCount(0);
+
+    // the recipients are saved after a debounce too
+    await expect
+      .poll(
+        async () =>
+          (await db.selectFrom("state_report_alert").select("additional_emails").execute()).some((a) =>
+            a.additional_emails?.includes("extra-alert@test.com"),
+          ),
+        { timeout: 10_000 },
+      )
+      .toBe(true);
 
     await drawer.getByRole("button", { name: "Valider" }).click();
     await drawer.getByRole("button", { name: /Abords de l/ }).waitFor();
@@ -101,11 +154,25 @@ test.describe("Constat with alerts flow", () => {
     // ---------------------------------------------------------------------------
     await drawer.getByRole("button", { name: /Archéologie/ }).click();
     await drawer.locator("textarea").waitFor();
-    await drawer.locator("textarea").fill("Présence de vestiges archéologiques potentiels.");
+    await fillAlertComment(drawer.locator("textarea"), "Présence de vestiges archéologiques potentiels.");
 
     // Toggle "Envoyer par courriel" OFF — it is on by default (checked)
     // DSFR ToggleSwitch renders a hidden checkbox behind a label; use force
     await drawer.locator('input[title="Envoyer par courriel"]').uncheck({ force: true });
+    // saved after a debounce as well: wait for it before leaving the alert
+    await expect
+      .poll(
+        async () =>
+          (
+            await db
+              .selectFrom("state_report_alert")
+              .select("should_send")
+              .where("commentaires", "=", "Présence de vestiges archéologiques potentiels.")
+              .executeTakeFirst()
+          )?.should_send,
+        { timeout: 10_000 },
+      )
+      .toBeFalsy();
 
     await drawer.getByRole("button", { name: "Valider" }).click();
     await drawer.getByRole("button", { name: /Archéologie/ }).waitFor();
@@ -126,7 +193,7 @@ test.describe("Constat with alerts flow", () => {
     // Object 1: Table de test — Objet absent
     await drawer.getByLabel("Objet ou mobilier concerné").first().selectOption("OBJ00001");
     await drawer.getByRole("radio", { name: "Objet absent" }).first().check({ force: true });
-    await drawer.locator("textarea").first().fill("Table absente de son emplacement habituel.");
+    await fillAlertComment(drawer.locator("textarea").first(), "Table absente de son emplacement habituel.");
 
     // Add second object
     await drawer.getByRole("button", { name: "Ajouter objet ou mobilier" }).click();
@@ -137,10 +204,7 @@ test.describe("Constat with alerts flow", () => {
     // Object 2: Tableau de test — Dégradation importante
     await drawer.getByLabel("Objet ou mobilier concerné").nth(1).selectOption("OBJ00002");
     await drawer.getByRole("radio", { name: "Dégradation importante" }).last().check({ force: true });
-    await drawer.locator("textarea").last().fill("Tableau présentant des traces d'humidité importantes.");
-
-    // Wait for debounce
-    await page.waitForTimeout(700);
+    await fillAlertComment(drawer.locator("textarea").last(), "Tableau présentant des traces d'humidité importantes.");
 
     // Save and go back to section list
     await drawer.getByRole("button", { name: "Valider" }).click();
@@ -149,7 +213,7 @@ test.describe("Constat with alerts flow", () => {
     // ---------------------------------------------------------------------------
     // Step 8: Close the alerts drawer
     // ---------------------------------------------------------------------------
-    await page.keyboard.press("Escape");
+    await drawer.getByRole("button", { name: "Fermer" }).click();
     await drawer.waitFor({ state: "hidden" });
 
     // ---------------------------------------------------------------------------
@@ -289,12 +353,7 @@ test.describe("Alerts with validation flow", () => {
     await page.goto("./service");
     await page.waitForURL((url) => url.pathname === "/service");
     await page.locator("#alertes-mh").scrollIntoViewIfNeeded();
-    await page.getByLabel("Courriel CRMH").waitFor();
-    await page.getByLabel("Courriel CRMH").fill("crmh-alert-validation@test.com");
-
-    const alertesForm = page.locator("form").filter({ has: page.getByLabel("Courriel CRMH") });
-    await alertesForm.getByRole("button", { name: "Enregistrer" }).click();
-    await page.waitForResponse((response) => response.url().includes("/upload-data") && response.status() === 200);
+    await saveAlertEmails(page, { "Courriel CRMH": "crmh-alert-validation@test.com" });
 
     // -------------------------------------------------------------------------
     // 3. Create a constat, select monument, fill contexte-visite and one section
@@ -306,17 +365,17 @@ test.describe("Alerts with validation flow", () => {
     // -------------------------------------------------------------------------
     // 4. Add an alert (Édifice en péril)
     // -------------------------------------------------------------------------
-    await page.getByRole("button", { name: "Alertes" }).click();
+    await page.getByRole("button", { name: /Signaler une alerte/ }).click();
     const drawer = page.locator(".MuiDrawer-paper");
     await drawer.waitFor();
 
     await drawer.getByRole("button", { name: /Édifice en péril/ }).click();
     await drawer.locator("textarea").waitFor();
-    await drawer.locator("textarea").fill("Fissures importantes sur la façade.");
+    await fillAlertComment(drawer.locator("textarea"), "Fissures importantes sur la façade.");
     await drawer.getByRole("button", { name: "Valider" }).click();
     await drawer.getByRole("button", { name: /Édifice en péril/ }).waitFor();
 
-    await page.keyboard.press("Escape");
+    await drawer.getByRole("button", { name: "Fermer" }).click();
     await drawer.waitFor({ state: "hidden" });
 
     // -------------------------------------------------------------------------
@@ -343,7 +402,18 @@ test.describe("Alerts with validation flow", () => {
     // -------------------------------------------------------------------------
     // 6. Verify alert email was sent on first submission (even with validation)
     // -------------------------------------------------------------------------
-    const firstSubmitMessages = await (await request.get(`http://localhost:${mailpitPort}/api/v1/messages`)).json();
+    // Mailpit stores a message shortly after the SMTP exchange: poll instead of reading once
+    let firstSubmitMessages: any = { messages: [] };
+    await expect
+      .poll(
+        async () => {
+          firstSubmitMessages = await (await request.get(`http://localhost:${mailpitPort}/api/v1/messages`)).json();
+          return firstSubmitMessages.messages.some((m: any) => (m.Subject as string)?.includes("Édifice en péril"));
+        },
+        { timeout: 10_000 },
+      )
+      .toBe(true)
+      .catch(() => {}); // the assertion below gives the meaningful message
 
     const alertMailFirst = firstSubmitMessages.messages.find((m: any) =>
       (m.Subject as string)?.includes("Édifice en péril"),
@@ -386,14 +456,23 @@ test.describe("Alerts with validation flow", () => {
     // -------------------------------------------------------------------------
     await request.delete(`http://localhost:${mailpitPort}/api/v1/messages`);
 
+    // The decline happened on the server: wait until PowerSync brings it to the browser before opening the form.
+    // Until then the local constat is still "sent", and the form page sends a sent constat to its PDF preview.
+    await page.goto("./?document=constats");
+    // ("Mes documents" tab; the "Service" tab lists it too)
+    await expect(page.getByRole("tabpanel", { name: "Mes documents" }).getByText("Refusé", { exact: true })).toBeVisible({
+      timeout: 30_000,
+    });
+
     // Navigate to constat-general directly (reference_pop exists → home list also lands here)
     await page.goto(`${constatBaseUrl}?step=constat-general&mode=view`);
     await page.waitForURL((url) => url.search.includes("constat-general"));
+    await expect(page.getByText("Vous ne pouvez pas modifier les informations d'un constat envoyé.")).toHaveCount(0);
 
     const finalizeButton = page.getByRole("button", { name: "Finaliser le constat" });
     await finalizeButton.waitFor();
     await finalizeButton.click();
-    await page.waitForURL((url) => url.pathname.includes("/pdf") && url.search.includes("mode=view"));
+    await waitForPdfPreview(page);
     await page.getByRole("button", { name: "Continuer" }).click();
     await page.waitForURL((url) => url.search.includes("mode=send"));
 

@@ -4,10 +4,13 @@ import { onHmr, registerViteHmrServerRestart } from "./hmr";
 import { ENV, isTest } from "./envVars";
 import { generateOpenApi, initFastify } from "./router";
 import { makeDebug } from "./features/debug";
-import { fetchPopCSV, initPopImages, initPopImmeubles, initPopObjets } from "./features/data/pop";
+import { initPopImmeubles, initPopObjets } from "./features/data/pop";
 import { db } from "./db/db";
+import { startAlertDeliveryJob } from "./features/alertDelivery";
 
 const debug = makeDebug("index");
+
+let server: Awaited<ReturnType<typeof initFastify>> | undefined;
 
 const start = async () => {
   await registerViteHmrServerRestart();
@@ -18,15 +21,20 @@ const start = async () => {
     await initPopObjets();
   }
 
-  // await initPopImages();
   debug("Starting fastify server in", ENV.NODE_ENV, "mode");
 
   const fastifyInstance = await initFastify();
+  server = fastifyInstance;
   await fastifyInstance.listen({ port: ENV.PORT, host: "0.0.0.0" });
 
   debug(`Server listening on ${ENV.PORT}`);
 
+  // retries of alert emails (constat alerts that failed, fiche alerts not sent by their author's browser);
+  // off in end-to-end tests, which check the emails sent at each step
+  const stopAlertDelivery = isTest ? () => {} : startAlertDeliveryJob();
+
   onHmr(async () => {
+    stopAlertDelivery();
     await fastifyInstance.close();
   });
 };
@@ -53,3 +61,13 @@ if (shouldCreateOnly) {
 const onSIGINT = () => process.exit();
 process.on("SIGINT", onSIGINT);
 onHmr(() => process.off("SIGINT", onSIGINT));
+
+// In the container node is PID 1: without a handler SIGTERM is ignored and the orchestrator has to SIGKILL it.
+// Stop accepting connections, let in-flight requests finish (8 s at most, under the 10 s default of docker stop), then exit.
+const onSIGTERM = () => {
+  debug("SIGTERM received, closing server");
+  setTimeout(() => process.exit(1), 8_000).unref();
+  Promise.resolve(server?.close()).finally(() => process.exit(0));
+};
+process.on("SIGTERM", onSIGTERM);
+onHmr(() => process.off("SIGTERM", onSIGTERM));

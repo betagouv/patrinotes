@@ -1,5 +1,5 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
-import { attachmentLocalStorage, db } from "../../../db/db";
+import { attachmentLocalStorage, db, waitForUploadQueueEmpty } from "../../../db/db";
 import { SendConstatForm } from "./ConstatPdfContext";
 import { api } from "../../../api";
 import { StateReportPDFDocument } from "@patrinotes/pdf/constat";
@@ -8,7 +8,8 @@ import React from "react";
 import { Service } from "../../../db/AppSchema";
 import { getImageDimensions } from "../../../utils";
 import { ensurePlanSituationAttachment } from "../planSituationAttachment";
-import { PlanSituationOfflineError } from "../../map/planSituationSnapshot";
+import * as Sentry from "@sentry/react";
+import { PlanSituationOfflineError, PlanSituationUnavailableError } from "../../map/planSituationSnapshot";
 
 export const constatPdfQueries = {
   stateReport: ({ constatId }: { constatId: string }) =>
@@ -30,7 +31,7 @@ export const constatPdfQueries = {
 
         const stateReport = stateReportQuery[0];
 
-        let planSituationOffline = false;
+        let planSituationFailure: "offline" | "unavailable" | null = null;
         try {
           await ensurePlanSituationAttachment({
             stateReportId: constatId,
@@ -41,8 +42,14 @@ export const constatPdfQueries = {
             adresse: stateReport.adresse,
           });
         } catch (e) {
-          if (e instanceof PlanSituationOfflineError) planSituationOffline = true;
-          else console.error(e);
+          if (e instanceof PlanSituationOfflineError) planSituationFailure = "offline";
+          else {
+            console.error(e);
+            if (e instanceof PlanSituationUnavailableError) planSituationFailure = "unavailable";
+            Sentry.captureException(e, {
+              extra: e instanceof PlanSituationUnavailableError ? { ...e.failure, failedTiles: e.failure.failedTiles.slice(0, 10) } : {},
+            });
+          }
         }
 
         const attachmentQuery = await db
@@ -73,7 +80,8 @@ export const constatPdfQueries = {
           .execute();
 
         const attachmentsWithFiles = await Promise.all(
-          attachmentQuery.map(async (attachment) => {
+          // A photo synced from another device may not be downloaded yet: leave it out rather than fail.
+          attachmentQuery.filter((attachment) => !!attachment.local_uri).map(async (attachment) => {
             const file = await attachmentLocalStorage.readFile(attachment.local_uri!);
             const url = URL.createObjectURL(new Blob([file], { type: attachment.media_type || undefined }));
             const dimensions = await getImageDimensions(url);
@@ -90,7 +98,7 @@ export const constatPdfQueries = {
         return {
           ...stateReport,
           attachments: attachmentsWithFiles,
-          planSituationOffline,
+          planSituationFailure,
         };
       },
       refetchOnWindowFocus: false,
@@ -238,13 +246,10 @@ export const constatPdfMutations = {
         htmlString,
         recipients,
         needValidation,
+        stateReportIds,
         validationEmail,
       }: SendConstatForm) => {
         const alertsToSend = alerts.filter((a) => selectedAlertIds.includes(a.id));
-        const { uploadUrl, pdfPath } = await api.post("/api/pdf/state-report/upload-url", {
-          body: { stateReportId: constatId },
-        });
-
         const blob = await pdf(
           React.createElement(StateReportPDFDocument, {
             htmlString: htmlString!,
@@ -253,7 +258,21 @@ export const constatPdfMutations = {
           }) as any,
         ).toBlob();
 
-        await fetch(uploadUrl, { method: "PUT", body: blob, headers: { "Content-Type": "application/pdf" } });
+        // the PDF size is signed in the upload URL
+        const { uploadUrl, pdfPath } = await api.post("/api/pdf/state-report/upload-url", {
+          body: { stateReportId: constatId, size: blob.size },
+        });
+
+        const uploadResponse = await fetch(uploadUrl, {
+          method: "PUT",
+          body: blob,
+          headers: { "Content-Type": "application/pdf" },
+        });
+        // Never send a mail whose PDF link would be broken: fail the send, the screen shows its generic error.
+        if (!uploadResponse.ok) throw new Error(`PDF upload failed: HTTP ${uploadResponse.status}`);
+
+        // The server reads the constat from PostgreSQL: let this device's pending writes reach it first.
+        await waitForUploadQueueEmpty();
 
         await api.post("/api/pdf/state-report", {
           body: {
@@ -264,6 +283,8 @@ export const constatPdfMutations = {
             alerts: alertsToSend,
             needValidation: !!needValidation,
             validationEmail: needValidation ? validationEmail || undefined : undefined,
+            // rapport groupé: the other constats of the rapport are sent in the same PDF
+            stateReportIds: stateReportIds?.length ? stateReportIds : undefined,
           },
         });
       },

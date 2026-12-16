@@ -32,7 +32,7 @@ export const HelpMenu = () => {
   });
 
   const deleteLocalData = useMutation({
-    mutationFn: resetLocalData,
+    mutationFn: () => resetLocalData(),
   });
 
   const hasPendingChanges = !!pendingChanges && (pendingChanges.changes > 0 || pendingChanges.attachments > 0);
@@ -40,7 +40,9 @@ export const HelpMenu = () => {
   return (
     <>
       <Box pl="16px">
-        <MenuTitle>Aide</MenuTitle>
+        <MenuTitle titleAs="h2" titleId="modal-title">
+          Aide
+        </MenuTitle>
       </Box>
 
       <Stack mb="64px">

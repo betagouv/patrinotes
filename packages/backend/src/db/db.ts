@@ -8,8 +8,12 @@ import * as tables from "./schema";
 export const makeDb = ({ connectionString }: { connectionString: string }) => {
   const pool = new pg.Pool({
     connectionString,
-    ssl: false,
+    // DATABASE_SSL=true: TLS verified against the system CAs. sslmode / sslrootcert in DATABASE_URL take precedence.
+    ssl: ENV.DATABASE_SSL,
   });
+  // An idle client losing its connection (PostgreSQL restart, failover) emits "error" on the pool:
+  // without a listener the whole process crashes. The pool drops that client and reconnects on the next query.
+  pool.on("error", (error) => console.error("PostgreSQL idle client error:", error.message));
 
   const dialect = new PostgresDialect({
     pool,
@@ -38,7 +42,6 @@ export type Database = {
   state_report_sent_email: Kyselify<typeof tables.stateReportSentEmail>;
   suggested_email: Kyselify<typeof tables.suggestedEmail>;
   user_settings: Kyselify<typeof tables.userSettings>;
-  merimee: Kyselify<typeof tables.merimee>;
   pop_immeubles: Kyselify<typeof tables.popImmeubles>;
   pop_objets: Kyselify<typeof tables.popObjets>;
   state_report: Kyselify<typeof tables.stateReport>;
@@ -52,4 +55,11 @@ export type Database = {
   constat_validation: Kyselify<typeof tables.constatValidation>;
   attachment_redirection: Kyselify<typeof tables.attachment_redirection>;
   constat_pdf_download: Kyselify<typeof tables.constatPdfDownload>;
+  up_cache: Kyselify<typeof tables.upCache>;
+  monument_alert: Kyselify<typeof tables.monumentAlert>;
+  monument_alert_attachment: Kyselify<typeof tables.monumentAlertAttachment>;
+  monument_correction: Kyselify<typeof tables.monumentCorrection>;
+  auth_session: Kyselify<typeof tables.authSession>;
+  login_challenge: Kyselify<typeof tables.loginChallenge>;
+  oidc_login_state: Kyselify<typeof tables.oidcLoginState>;
 };

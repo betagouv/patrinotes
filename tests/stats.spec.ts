@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockUsers, mockServices, signup } from "./utils";
+import { mockUsers, mockServices, signup, login, apiSignIn } from "./utils";
 import { resetDatabase } from "./setup";
 import { db } from "../packages/backend/src/db/db";
 import { sql } from "kysely";
@@ -10,15 +10,7 @@ const BACKEND_URL = `http://localhost:${process.env.BACKEND_PORT}`;
 // Helpers
 // ---------------------------------------------------------------------------
 
-const getToken = async (email: string, password: string) => {
-  const resp = await fetch(`${BACKEND_URL}/api/login-user`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password }),
-  });
-  const data = (await resp.json()) as { accessToken: string };
-  return data.accessToken;
-};
+const getToken = async (user: (typeof mockUsers)[number]) => (await apiSignIn(user)).accessToken;
 
 // ---------------------------------------------------------------------------
 // Setup
@@ -61,8 +53,8 @@ test.describe("Stats", () => {
     await db.updateTable("internal_user").set({ role: "admin" }).where("email", "=", mockUsers[0].email).execute();
 
     // Get tokens
-    adminToken = await getToken(mockUsers[0].email, mockUsers[0].password);
-    regularToken = await getToken(mockUsers[1].email, mockUsers[1].password);
+    adminToken = await getToken(mockUsers[0]);
+    regularToken = await getToken(mockUsers[1]);
 
     // Insert test documents for user[0]
 
@@ -185,6 +177,39 @@ test.describe("Stats", () => {
     expect(data.totalUsers).toBe(2);
     // user[1] has no documents
     expect(data.usersWithNoDocuments).toBe(1);
+  });
+
+  test("GET /api/stats/public counts agents and authorized agents without the team's accounts", async ({ request }) => {
+    // Sans compte d'équipe : 2 comptes créés, toutes les adresses de la liste blanche autorisées
+    let data = await (await request.get(`${BACKEND_URL}/api/stats/public`)).json();
+    expect(data.agentUsers).toBe(2);
+    expect(data.authorizedAgents).toBe(mockUsers.length);
+
+    // user[1] passe au Service du Numérique : il sort du numérateur et son adresse du dénominateur
+    const previous = await db
+      .selectFrom("user")
+      .where("email", "=", mockUsers[1].email)
+      .select("service_id")
+      .executeTakeFirstOrThrow();
+    await db
+      .insertInto("service")
+      .values({ id: "snum", name: "Service du Numérique", department: "00", visible: false })
+      .onConflict((oc) => oc.column("id").doNothing())
+      .execute();
+    await db.updateTable("user").set({ service_id: "snum" }).where("email", "=", mockUsers[1].email).execute();
+
+    try {
+      data = await (await request.get(`${BACKEND_URL}/api/stats/public`)).json();
+      expect(data.totalUsers).toBe(2);
+      expect(data.agentUsers).toBe(1);
+      expect(data.authorizedAgents).toBe(mockUsers.length - 1);
+    } finally {
+      await db
+        .updateTable("user")
+        .set({ service_id: previous.service_id })
+        .where("email", "=", mockUsers[1].email)
+        .execute();
+    }
   });
 
   test("GET /api/stats/public counts active users in period", async ({ request }) => {
@@ -313,16 +338,20 @@ test.describe("Stats", () => {
 
     await page.goto("./stats");
 
-    await expect(page.locator("h1")).toContainText("Statistiques", { timeout: 10000 });
+    await expect(page.getByRole("heading", { name: "Statistiques", level: 1 })).toBeVisible({ timeout: 10000 });
 
     // KPI cards showing counts should be visible
     await expect(page.getByText("Nombre de constats créés en 2026")).toBeVisible();
     await expect(page.getByText("Nombre de compte-rendus crées en 2026")).toBeVisible();
     await expect(page.getByText(/Nombre d.utilisateurs actifs/)).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Taux d'adoption" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Nombre de documents créés", level: 3 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Adoption de l'outil", level: 3 })).toBeVisible();
+    await expect(
+      page.getByText(`Part d'agents ayant créé un compte sur l'ensemble des agents autorisés (2 sur ${mockUsers.length})`),
+    ).toBeVisible();
 
     // Admin section should not be visible (not logged in)
-    await expect(page.getByText("Statistiques par service (admin)")).not.toBeVisible();
+    await expect(page.getByText("Répartition des utilisateurs inscrits par métier")).not.toBeVisible();
   });
 
   test("stats page shows admin section when logged in as admin", async ({ page }) => {
@@ -331,18 +360,18 @@ test.describe("Stats", () => {
     await login({ page, user: mockUsers[0] });
 
     await page.goto("./stats");
-    await expect(page.locator("h1")).toContainText("Statistiques", { timeout: 10000 });
+    await expect(page.getByRole("heading", { name: "Statistiques", level: 1 })).toBeVisible({ timeout: 10000 });
 
     // Admin section should be visible
-    await expect(page.getByText("Statistiques par service (admin)")).toBeVisible({ timeout: 5000 });
-    await expect(page.getByText("Constats abandonnés")).toBeVisible();
+    await expect(page.getByText("Répartition des utilisateurs inscrits par métier")).toBeVisible({ timeout: 5000 });
+    await expect(page.getByText("d'abandon en cours de CE")).toBeVisible();
   });
 
   test("changing date range refetches retention stats", async ({ page }) => {
     test.setTimeout(60000);
 
     await page.goto("./stats");
-    await expect(page.locator("h1")).toContainText("Statistiques", { timeout: 10000 });
+    await expect(page.getByRole("heading", { name: "Statistiques", level: 1 })).toBeVisible({ timeout: 10000 });
 
     // Set a range far in the past — active users should become 0
     const fromInput = page.locator("input[type=date]").first();

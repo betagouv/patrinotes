@@ -9,7 +9,7 @@ import { MenuTitle } from "../../menu/MenuTitle";
 import { useIsStateReportDisabled, useStateReportFormContext } from "../utils";
 import { StateReportAlertsMenu } from "../alerts/StateReportAlertsMenu";
 import { createStore } from "@xstate/store";
-import { StateReportMenuStates, useSideMenu } from "./StateReportSideMenu.store";
+import { StateReportMenuStates, stateReportMenuTitleId, useSideMenu } from "./StateReportSideMenu.store";
 import { ENV } from "../../../envVars";
 
 // Must stay inside the state report FormProvider: the drawer contents use the form context
@@ -39,7 +39,12 @@ export const MenuModal = ({ menu, onClose }: { menu: StateReportMenuStates; onCl
   const isModalOpen = menu !== "closed";
 
   return (
-    <Drawer open={isModalOpen} onClose={onClose} anchor="right">
+    <Drawer
+      open={isModalOpen}
+      onClose={onClose}
+      anchor="right"
+      PaperProps={{ role: "dialog", "aria-modal": true, "aria-labelledby": stateReportMenuTitleId } as any}
+    >
       <Box
         zIndex="1300 !important"
         width={{ xs: "100vw", lg: "800px" }}
@@ -85,7 +90,7 @@ const StateReportNotesMenu = ({ onClose }: StateReportAlertModalContentProps) =>
 
   return (
     <Stack px={{ xs: "16px", lg: 0 }}>
-      <MenuTitle hideDivider onClose={onClose}>
+      <MenuTitle hideDivider onClose={onClose} titleAs="h2" titleId={stateReportMenuTitleId}>
         Notes
       </MenuTitle>
       {isFormDisabled ? (

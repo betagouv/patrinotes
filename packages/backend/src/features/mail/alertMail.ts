@@ -1,7 +1,8 @@
 import { Selectable } from "kysely";
 import { Database } from "../../db/db";
-import { MinimalAlert } from "@patrinotes/pdf/constat";
+import { getStateReportTitle, MinimalAlert } from "@patrinotes/pdf/constat";
 import { wrapWithDsfrMail } from "./dsfrMailWrapper";
+import { escapeHtml, escapeMultiline } from "./escapeHtml";
 import {
   ABORDS_DE_L_EDIFICE_SECTION,
   ARCHEOLOGIE_SECTION,
@@ -12,9 +13,9 @@ import {
   SITE_CLASSE_OU_INSCRIT_SECTION,
 } from "@patrinotes/pdf/utils";
 import { AuthUser } from "../../routes/authMiddleware";
-import { getServices } from "../../services/services";
+import { buildAlertPhotos } from "./alertPhotos";
 
-const getProblemDescription = ({ alert, user }: { alert: MinimalAlert; user: AuthUser }) => {
+export const getProblemDescription = ({ alert, user }: { alert: MinimalAlert; user: AuthUser }) => {
   if (alert.alert === EDIFICE_EN_PERIL_SECTION) {
     return `des potentiels désordres susceptibles de relever de votre pouvoir de police ont été repérés par`;
   }
@@ -23,7 +24,7 @@ const getProblemDescription = ({ alert, user }: { alert: MinimalAlert; user: Aut
     return `une potentielle atteinte à un enjeu archéologique a été relevée par`;
   }
 
-  const natureDescription = alertNatureMap[alert.alert as keyof typeof alertNatureMap] || "relatif à " + alert.alert;
+  const natureDescription = alertNatureMap[alert.alert as keyof typeof alertNatureMap] || "relatif à " + escapeHtml(alert.alert);
   return `un potentiel problème ${natureDescription} qui pourrait relever de votre compétence, a été identifié par`;
 };
 
@@ -39,64 +40,52 @@ export const createAlertEmailContent = async ({
   stateReport,
   alert,
   user,
+  to,
 }: {
   stateReport: Selectable<Database["state_report"]>;
   alert: MinimalAlert;
   user: AuthUser;
+  /** recipients, recorded on the photo links when the photos are too heavy to be attached */
+  to: string;
 }) => {
-  const uploadService = getServices().upload;
-
   const alertAttachments = alert.attachments.filter((att) => !att.is_deprecated);
-  const mailAttachments = await Promise.all(
-    alertAttachments.map(async (attachment) => {
-      const buffer = await uploadService.getAttachment({ filePath: attachment.attachment_id! });
-
-      return {
-        filename: attachment.label || "Photo",
-        content: buffer,
-        cid: attachment.id,
-        contentType: "image/png",
-      };
-    }),
-  );
+  const photos = await buildAlertPhotos({
+    photos: alertAttachments.map((att) => ({ id: att.id, attachment_id: att.attachment_id!, label: att.label })),
+    createdBy: user.id,
+    sentTo: to,
+  });
 
   const innerHtml = `
     <p>Madame, Monsieur,</p>
-    <p>Dans le cadre d’un constat d’état réalisé sur le monument historique <b>${stateReport.titre_edifice ? uppercaseFirstLetter(stateReport.titre_edifice) : ""}</b>${stateReport.commune ? `, situé à ${stateReport.commune}` : ``},
-  ${getProblemDescription({ alert, user })} l’agent ${getServicePronom(user.service.name!)}, en charge du contrôle scientifique et technique, ${user.name} :</p>
+    <p>Dans le cadre d’un constat d’état réalisé sur le monument historique <b>${getStateReportTitle(stateReport) ? escapeHtml(uppercaseFirstLetter(getStateReportTitle(stateReport))) : ""}</b>${stateReport.commune ? `, situé à ${escapeHtml(stateReport.commune)}` : ``},
+  ${getProblemDescription({ alert, user })} l’agent ${escapeHtml(getServicePronom(user.service.name!))}, en charge du contrôle scientifique et technique, ${escapeHtml(user.name)} :</p>
 
-  ${alert.commentaires ? `<p>${alert.commentaires}</p>` : ""}
-    ${
-      mailAttachments.length
-        ? `<p>
-        ${mailAttachments.map((att) => `<img src="cid:${att.cid}" alt="${att.filename}" style="max-width: 600px; max-height: 400px; display: block; margin: 10px 0;" />`).join("")}
-    </p>`
-        : ""
-    }
+  ${alert.commentaires ? `<p>${escapeMultiline(alert.commentaires)}</p>` : ""}
+    ${photos.html}
 
   <p>Pour toute information complémentaire, ou pour communiquer l’éventuelle suite donnée à cette alerte, merci de contacter : <br/>
-  <b>${user.name} - ${user.service.name!}</b><br/>
-  <b>${user.email}</b>
+  <b>${escapeHtml(user.name)} - ${escapeHtml(user.service.name)}</b><br/>
+  <b>${escapeHtml(user.email)}</b>
   </p>
   <p>Merci,</p>
   `;
 
   const { html, attachments: dsfrAttachments } = wrapWithDsfrMail({
-    title: `Alerte ${alert.alert}${stateReport.titre_edifice ? ` — ${stateReport.titre_edifice}` : ""}`,
+    title: `Alerte ${alert.alert}${getStateReportTitle(stateReport) ? ` — ${getStateReportTitle(stateReport)}` : ""}`,
     content: innerHtml,
   });
 
-  return { html, attachments: [...dsfrAttachments, ...mailAttachments] };
+  return { html, attachments: [...dsfrAttachments, ...photos.attachments] };
 };
 
-const getServicePronom = (serviceName: string) => {
+export const getServicePronom = (serviceName: string) => {
   if (serviceName.includes("UDAP")) return `de l’${serviceName}`;
   if (serviceName.includes("SRA")) return `du ${serviceName}`;
   if (serviceName.includes("CRMH")) return `de la ${serviceName}`;
   return `du ${serviceName}`;
 };
 
-const uppercaseFirstLetter = (str: string) => {
+export const uppercaseFirstLetter = (str: string) => {
   return str.charAt(0).toUpperCase() + str.slice(1);
 };
 

@@ -2,7 +2,8 @@ import { type FastifyPluginAsyncTypebox, Type } from "@fastify/type-provider-typ
 import { db } from "../db/db";
 import { sql } from "kysely";
 import { authenticateAdmin } from "./adminMiddleware";
-import { getJobCategory, JOB_CATEGORIES } from "../features/jobCategories";
+import { getJobCategory, JOB_CATEGORIES, OTHER_JOB_CATEGORY } from "../features/jobCategories";
+import { publicRateLimit } from "../features/rateLimit";
 
 const regionCodes: Record<string, string> = {
   "Île-de-France": "IDF",
@@ -25,10 +26,15 @@ const regionCodes: Record<string, string> = {
   Mayotte: "976",
 };
 
+// Services de l'équipe (DGPA, Service du Numérique) : leurs comptes ne sont pas des agents utilisateurs.
+export const INTERNAL_SERVICE_IDS = ["dgpa", "snum"];
+
 export const statsPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
   fastify.get(
     "/public",
     {
+      // public statistics page: limited per IP
+      onRequest: publicRateLimit,
       schema: {
         querystring: Type.Object({
           from: Type.Optional(Type.String()),
@@ -41,6 +47,8 @@ export const statsPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
             sentConstats: Type.Number(),
             sentReports: Type.Number(),
             totalUsers: Type.Number(),
+            agentUsers: Type.Number(),
+            authorizedAgents: Type.Number(),
             usersWithNoDocuments: Type.Number(),
             activeUsersInPeriod: Type.Number(),
             deployedUdapCount: Type.Number(),
@@ -66,6 +74,8 @@ export const statsPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
         sentConstatsResult,
         sentReportsResult,
         totalUsersResult,
+        agentUsersResult,
+        authorizedAgentsResult,
         usersWithNoDocumentsResult,
         activeUsersResult,
         deployedUdapResult,
@@ -100,6 +110,30 @@ export const statsPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
           .executeTakeFirst(),
 
         db.selectFrom("user").select(db.fn.countAll<number>().as("count")).executeTakeFirst(),
+
+        // Comptes créés, hors comptes de l'équipe
+        db
+          .selectFrom("user")
+          .where((eb) => eb.or([eb("service_id", "is", null), eb("service_id", "not in", INTERNAL_SERVICE_IDS)]))
+          .select(db.fn.countAll<number>().as("count"))
+          .executeTakeFirst(),
+
+        // Adresses autorisées (liste blanche), hors adresses des comptes de l'équipe
+        db
+          .selectFrom("whitelist")
+          .where((eb) =>
+            eb.not(
+              eb.exists(
+                eb
+                  .selectFrom("user")
+                  .where("user.service_id", "in", INTERNAL_SERVICE_IDS)
+                  .where(sql<boolean>`lower("user".email) = lower(whitelist.email)`)
+                  .select("user.id"),
+              ),
+            ),
+          )
+          .select(db.fn.countAll<number>().as("count"))
+          .executeTakeFirst(),
 
         db
           .selectFrom("user")
@@ -192,6 +226,8 @@ export const statsPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
         sentConstats: Number(sentConstatsResult?.count ?? 0),
         sentReports: Number(sentReportsResult?.count ?? 0),
         totalUsers: Number(totalUsersResult?.count ?? 0),
+        agentUsers: Number(agentUsersResult?.count ?? 0),
+        authorizedAgents: Number(authorizedAgentsResult?.count ?? 0),
         usersWithNoDocuments: Number(usersWithNoDocumentsResult?.count ?? 0),
         activeUsersInPeriod: Number(activeUsersResult?.count ?? 0),
         deployedUdapCount: Number(deployedUdapResult?.count ?? 0),
@@ -208,6 +244,8 @@ export const statsPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
   fastify.get(
     "/accounts",
     {
+      // public statistics page: limited per IP
+      onRequest: publicRateLimit,
       schema: {
         response: {
           200: Type.Array(
@@ -249,6 +287,8 @@ export const statsPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
   fastify.get(
     "/documents",
     {
+      // public statistics page: limited per IP
+      onRequest: publicRateLimit,
       schema: {
         response: {
           200: Type.Array(
@@ -477,7 +517,8 @@ export const statsPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
           .selectFrom("report")
           .where("disabled", "is not", true)
           .where(sql`report."createdAt"`, "<", sql<string>`NOW() - INTERVAL '21 days'`)
-          .where("pdf", "is", null)
+          // never sent: attachment_id is set on sending (the pdf column is no longer written)
+          .where("attachment_id", "is", null)
           .select(db.fn.countAll<number>().as("count"))
           .executeTakeFirst(),
 
@@ -779,10 +820,13 @@ export const statsPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
       const counts = new Map<string, number>();
       for (const r of result) {
         const category = getJobCategory(r.job);
+        if (!category) continue;
         counts.set(category, (counts.get(category) ?? 0) + Number(r.count));
       }
 
-      return JOB_CATEGORIES.map((job) => ({ job, count: counts.get(job) ?? 0 })).filter(({ count }) => count > 0);
+      return JOB_CATEGORIES.map((job) => ({ job, count: counts.get(job) ?? 0 })).filter(
+        ({ job, count }) => count > 0 || job !== OTHER_JOB_CATEGORY,
+      );
     },
   );
 };

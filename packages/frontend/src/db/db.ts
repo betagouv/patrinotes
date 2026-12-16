@@ -15,6 +15,7 @@ import Bowser from "bowser";
 import { LocalStorageAdapter } from "@powersync/web";
 import { last } from "pastable";
 import { api } from "../api";
+import { getUploadContentType } from "../features/upload/uploadLimits";
 
 const browser = Bowser.getParser(window.navigator.userAgent);
 const isFirefox = browser.getBrowser().name === "Firefox";
@@ -51,11 +52,18 @@ export const attachmentRemoteStorage = {
 
     return data;
   },
-  uploadFile: async (data: ArrayBuffer, attachment: { id: string }) => {
+  uploadFile: async (data: ArrayBuffer, attachment: { id: string; mediaType?: string }) => {
+    // the type (read from the bytes) and the size are checked by the server and signed in the URL
+    const contentType = getUploadContentType(data, attachment.mediaType);
     const { url } = await api.get("/api/upload/attachment/presigned-url", {
-      query: { filePath: attachment.id },
+      query: { filePath: attachment.id, contentType, size: data.byteLength },
     });
-    await fetch(url, { method: "PUT", body: new Blob([data]) });
+    const response = await fetch(url, { method: "PUT", body: new Blob([data]), headers: { "Content-Type": contentType } });
+    // Throwing keeps the attachment queued for upload: the attachment queue retries it on its next pass
+    // instead of marking a file that never reached S3 as synced.
+    if (!response.ok) {
+      throw new Error(`Attachment upload failed for ${attachment.id}: HTTP ${response.status}`);
+    }
   },
 } satisfies RemoteStorageAdapter;
 
@@ -72,6 +80,8 @@ export const attachmentQueue = new AttachmentQueue({
         SELECT attachment_id FROM visited_section_attachment WHERE is_deprecated = 0
         UNION ALL
         SELECT attachment_id FROM state_report_alert_attachment WHERE is_deprecated = 0
+        UNION ALL
+        SELECT attachment_id FROM monument_alert_attachment WHERE is_deprecated = 0
         `,
       [],
       {
@@ -101,6 +111,58 @@ export const attachmentQueue = new AttachmentQueue({
 
 export const db = wrapPowerSyncWithKysely<Database>(powerSyncDb);
 export const useDbQuery = useQuery;
+
+/**
+ * Updates a row that the server sends (the user's service, their profile). Right after signup or login the row may
+ * not be synced to the local database yet: an update would then change nothing and the edit would be lost silently.
+ * Waits for the first sync when the row is missing, and fails with a message if it is still not there.
+ */
+export const updateSyncedRow = async <T extends "service" | "user">(
+  table: T,
+  id: string,
+  values: Partial<Database[T]>,
+) => {
+  const exists = () =>
+    db
+      .selectFrom(table as "service")
+      .select("id")
+      .where("id", "=", id)
+      .executeTakeFirst();
+
+  if (!(await exists())) {
+    await powerSyncDb.waitForFirstSync(AbortSignal.timeout(30_000)).catch(() => {});
+    if (!(await exists())) {
+      throw new Error("Vos données ne sont pas encore synchronisées. Vérifiez votre connexion et réessayez.");
+    }
+  }
+
+  await db
+    .updateTable(table as "service")
+    .set(values as any)
+    .where("id", "=", id)
+    .execute();
+};
+
+/**
+ * Waits until the local writes have been uploaded, so that a server route reading PostgreSQL (sending a PDF) sees the
+ * document as it is on this device. Gives up after `timeoutMs`, or right away when offline, and lets the caller go on:
+ * the route then behaves as before.
+ */
+export const waitForUploadQueueEmpty = async (timeoutMs = 30_000) => {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    try {
+      const { count } = await powerSyncDb.getUploadQueueStats();
+      if (count === 0) return;
+    } catch (e) {
+      console.error("Could not read the upload queue", e);
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 300));
+  }
+  console.warn("Upload queue still not empty after", timeoutMs, "ms, sending anyway");
+};
 
 export const setupPowersync = async () => {
   const connector = new Connector();

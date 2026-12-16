@@ -1,3 +1,4 @@
+import { db } from "../packages/backend/src/db/db";
 import { test, expect } from "@playwright/test";
 import { mockClauses, mockServiceInstructeur, mockUsers, signup } from "./utils";
 import { resetDatabase } from "./setup";
@@ -74,11 +75,12 @@ test.describe("Image upload — compte-rendu flow", () => {
 
     // Verify the thumbnails actually loaded real image content (not blank/broken)
     const thumbnails = page.locator("img[data-picture-id]");
-    for (const naturalWidth of await thumbnails.evaluateAll((imgs) =>
-      (imgs as HTMLImageElement[]).map((img) => img.naturalWidth),
-    )) {
-      expect(naturalWidth).toBeGreaterThan(0);
-    }
+    // thumbnails switch from the pending blob to the stored file: wait until both are loaded
+    await expect
+      .poll(() => thumbnails.evaluateAll((imgs) => (imgs as HTMLImageElement[]).every((img) => img.naturalWidth > 0)), {
+        timeout: 10_000,
+      })
+      .toBe(true);
 
     // Button stays visible (multiple=true)
     await expect(page.getByRole("button", { name: "Ajouter photo" })).toBeVisible();
@@ -94,16 +96,18 @@ test.describe("Image upload — compte-rendu flow", () => {
     // ---------------------------------------------------------------------------
     // Step 7: Navigate to send mode and submit
     // ---------------------------------------------------------------------------
-    const envoyerButton = page.getByRole("button", { name: "Envoyer" });
-    await expect(envoyerButton).toBeEnabled();
-    await envoyerButton.click();
+    const continueButton = page.getByRole("button", { name: "Continuer" });
+    await expect(continueButton).toBeEnabled();
+    await continueButton.click();
     await page.waitForURL((url) => url.search.includes("mode=send"));
 
-    const emailInput = page.locator('input[type="text"]').first();
+    const emailInput = page.getByLabel("Courriels");
     await emailInput.waitFor();
     await emailInput.fill("test-report@example.com");
     await emailInput.press("Enter");
+    // listen before clicking, the response may come back before a listener added afterwards
+    const sent = page.waitForResponse((r) => r.url().includes("/api/pdf/report") && r.status() === 200);
     await page.getByRole("button", { name: "Envoyer" }).click();
-    await page.waitForResponse((r) => r.url().includes("/api/pdf/report") && r.status() === 200);
+    await sent;
   });
 });

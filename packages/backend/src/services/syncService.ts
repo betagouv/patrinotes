@@ -7,6 +7,8 @@ import { Decision, evaluateWrite, Row, syncPolicies } from "../features/sync/syn
 import { sentry } from "../features/sentry";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/db";
+import { maskEmail } from "../features/email";
+import { scheduleMonumentAlertDelivery } from "../features/alertDelivery";
 
 const debug = makeDebug("sync-service");
 
@@ -119,19 +121,22 @@ export class SyncService {
     const refuse = (reason: string) => {
       // Refused writes are answered with 200, like other failures: a 4xx would block the client's upload queue.
       // The client gets the stored row back at its next sync.
-      debug("Refused", op, "on", table, id, "for user", user.id, ":", reason);
+      // Row ids are uuids, except on whitelist where the id is an email address: mask it in logs.
+      const loggedId = maskEmail(id);
+      debug("Refused", op, "on", table, loggedId, "for user", user.id, ":", reason);
       sentry?.captureMessage("Écriture de synchronisation refusée", {
         level: "warning",
-        extra: { table, op, id, userId: user.id, reason },
+        extra: { table, op, id: loggedId, userId: user.id, reason },
       });
-      return { success: false, error: "Forbidden" };
+      // The reason names a table, an operation or columns, never row data: the client shows it to the agent.
+      return { success: false, error: "Forbidden", reason };
     };
 
     // unknown tables are refused before any query, so their name never reaches SQL
     if (!Object.hasOwn(syncPolicies, table)) return refuse(`table ${table} non modifiable`);
 
     try {
-      return await db.transaction().execute(async (trx) => {
+      const result = await db.transaction().execute(async (trx) => {
         const existing = (await trx
           .selectFrom(table as any)
           .selectAll()
@@ -155,7 +160,10 @@ export class SyncService {
           debug("Ignored server-owned columns", decision.dropped, "on", table, id, "for user", user.id);
         }
 
-        if (await isForbiddenOnLockedStateReport(trx, operation)) {
+        // A PUT replayed on an existing row is applied, and checked, as a PATCH of that row.
+        const effectiveOp = decision.update ? "PATCH" : op;
+
+        if (await isForbiddenOnLockedStateReport(trx, { ...operation, op: effectiveOp })) {
           debug("Rejecting", op, "on", table, id, ": state report already sent");
           // Answer 200 so the client drops the operation instead of retrying it forever;
           // PowerSync then syncs the server state back, undoing the local change.
@@ -174,22 +182,22 @@ export class SyncService {
           if (handled) return { success: true };
         }
 
-        if (op === "DELETE") {
+        if (effectiveOp === "DELETE") {
           debug("Deleting row on table", table, "with id", id);
           await trx
             .deleteFrom(table as any)
             .where("id", "=", id)
             .execute();
         }
-        if (op === "PATCH" && Object.keys(decision.values).length) {
-          debug("Patching row on table", table, "with id", id);
+        if (effectiveOp === "PATCH" && Object.keys(decision.values).length) {
+          debug(decision.update ? "Replayed PUT, updating" : "Patching", "row on table", table, "with id", id);
           await trx
             .updateTable(table as any)
             .set(decision.values as any)
             .where("id", "=", id)
             .execute();
         }
-        if (op === "PUT") {
+        if (effectiveOp === "PUT") {
           debug("Inserting row on table", table);
           await trx
             .insertInto(table as any)
@@ -199,6 +207,13 @@ export class SyncService {
 
         return { success: true };
       });
+
+      // A fiche alert validated (possibly offline) is emailed by the server as soon as it is synced, without
+      // depending on the author's browser coming back online (DAT-10). Photos not stored yet: the job retries.
+      if (result.success && table === "monument_alert" && op !== "DELETE" && data.status === "submitted") {
+        scheduleMonumentAlertDelivery(id);
+      }
+      return result;
     } catch (e) {
       debug("Error on applyCrud", e);
 

@@ -1,15 +1,19 @@
 import { test, expect } from "@playwright/test";
-import { mockUsers, signup } from "./utils";
+import { mockUsers, signup, startConstatFromFiche, waitForPdfPreview } from "./utils";
 import { resetDatabase } from "./setup";
+import { db } from "../packages/backend/src/db/db";
+
 import * as fs from "fs";
 import * as path from "path";
 
 const FIXTURE_DIR = path.join(__dirname, "fixtures");
 const TEST_IMAGE_PATH = path.join(FIXTURE_DIR, "test-image.jpg");
+const NON_IMAGE_PATH = path.join(FIXTURE_DIR, "not-an-image.txt");
 
 test.describe("Image upload — constat flow", () => {
   test.beforeAll(async () => {
     fs.mkdirSync(FIXTURE_DIR, { recursive: true });
+    fs.writeFileSync(NON_IMAGE_PATH, "this is definitely not an image");
     await resetDatabase();
   });
 
@@ -39,22 +43,22 @@ test.describe("Image upload — constat flow", () => {
     await page.getByLabel("Courriel SRA").fill("sra-alert@test.com");
     const alertesForm = page.locator("form").filter({ has: page.getByLabel("Courriel CRMH") });
     await alertesForm.getByRole("button", { name: "Enregistrer" }).click();
-    await page.waitForResponse((response) => response.url().includes("/upload-data") && response.status() === 200);
+    // Wait for the emails to reach the database: /api/upload-data answers 200 even when it refuses a write,
+    // so its response alone does not prove the save.
+    await expect
+      .poll(
+        async () =>
+          (await db.selectFrom("service").where("id", "=", "service-1").select("courriel_crmh").executeTakeFirst())
+            ?.courriel_crmh,
+        { timeout: 30_000 },
+      )
+      .toBe("crmh-alert@test.com");
 
     // ---------------------------------------------------------------------------
     // Step 3: Create constat
     // ---------------------------------------------------------------------------
     await page.goto("./");
-    await page.getByText("Créer un constat d'état").click();
-    await page.waitForURL((url) => url.pathname.startsWith("/constat/"));
-
-    // ---------------------------------------------------------------------------
-    // Step 3: Informations — select monument
-    // ---------------------------------------------------------------------------
-    const autocomplete = page.getByLabel("Nom ou référence du monument");
-    await autocomplete.waitFor();
-    await autocomplete.fill("Château de Test");
-    await page.getByRole("option", { name: /Château de Test/ }).click();
+    await startConstatFromFiche(page, "Château de Test", /^Château de Test/);
     await page.waitForFunction(() => document.body.innerText.includes("Château de Test"));
 
     // ---------------------------------------------------------------------------
@@ -79,8 +83,7 @@ test.describe("Image upload — constat flow", () => {
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
 
-    await dialog.getByRole("radio", { name: "Bon" }).check({ force: true });
-    await dialog.getByRole("radio", { name: "50%" }).check({ force: true });
+    await dialog.getByRole("radio", { name: "Léger" }).check({ force: true });
 
     // Upload image 1
     let fcPromise = page.waitForEvent("filechooser");
@@ -103,7 +106,7 @@ test.describe("Image upload — constat flow", () => {
     // ---------------------------------------------------------------------------
     // Step 6: Open Alertes drawer — upload in SectionPhotos
     // ---------------------------------------------------------------------------
-    await page.getByRole("button", { name: "Alertes" }).click();
+    await page.getByRole("button", { name: /Signaler une alerte/ }).click();
     const drawer = page.locator(".MuiDrawer-paper");
     await drawer.waitFor();
     await expect(drawer.getByText("Alertes")).toBeVisible();
@@ -126,33 +129,39 @@ test.describe("Image upload — constat flow", () => {
 
     // Close drawer
     await page.waitForTimeout(500);
-    await page.keyboard.press("Escape");
+    await drawer.getByRole("button", { name: "Fermer" }).click();
     await drawer.waitFor({ state: "hidden" });
 
     // ---------------------------------------------------------------------------
-    // Step 7: Constat général — upload PlanSituation, PlanEdifice, VuesGenerales
+    // Step 7: Constat général — upload PlanEdifice, VuesGenerales
     // ---------------------------------------------------------------------------
     await page.getByRole("button", { name: "Constat général" }).click();
     await page.waitForURL((url) => url.search.includes("constat-general"));
 
     // Mandatory fields
     await page.getByRole("radio", { name: "Bon" }).first().check({ force: true });
-    await page.getByRole("radio", { name: "50%" }).first().check({ force: true });
+    if (await page.getByRole("radio", { name: "50%" }).first().isVisible())
+      await page.getByRole("radio", { name: "50%" }).first().check({ force: true });
 
     // Scope each upload section by its label text → parent Box
-    const planSituationSection = page.getByText("Plan de situation").locator("..");
     const planEdificeSection = page.getByText("Plan de l'édifice").locator("..");
-    const vuesGeneralesSection = page.getByText("Vues générales de l'édifice").locator("..");
+    // the title sits in its own Flex: the section is its grandparent
+    const vuesGeneralesSection = page.getByText("Vues générales de l'édifice").locator("../..");
 
-    // ---- PlanSituation (multiple=false) ----
-    fcPromise = page.waitForEvent("filechooser");
-    await planSituationSection.getByRole("button", { name: "Ajouter photo" }).click();
-    await (await fcPromise).setFiles(TEST_IMAGE_PATH);
-    await expect(planSituationSection.locator("img[data-picture-id]")).toHaveCount(1, { timeout: 15_000 });
-    // Button disappears after single upload
-    await expect(planSituationSection.getByRole("button", { name: "Ajouter photo" })).toHaveCount(0);
+    // The plan de situation is no longer uploaded: it is generated from the map ("Générer le plan maintenant").
 
     // ---- PlanEdifice (multiple=false) ----
+    // a refused file shows the same message as the photos, and can be removed
+    fcPromise = page.waitForEvent("filechooser");
+    await planEdificeSection.getByRole("button", { name: "Ajouter photo" }).click();
+    await (await fcPromise).setFiles(NON_IMAGE_PATH);
+    await expect(planEdificeSection.getByText(/n'est pas une image valide|Format de fichier non accepté/)).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(planEdificeSection.getByRole("button", { name: "Réessayer" })).toBeVisible();
+    await planEdificeSection.getByRole("button", { name: "Supprimer la photo" }).click();
+    await expect(planEdificeSection.getByText(/n'est pas une image valide|Format de fichier non accepté/)).toHaveCount(0);
+
     fcPromise = page.waitForEvent("filechooser");
     await planEdificeSection.getByRole("button", { name: "Ajouter photo" }).click();
     await (await fcPromise).setFiles(TEST_IMAGE_PATH);
@@ -177,7 +186,7 @@ test.describe("Image upload — constat flow", () => {
     // Step 8: Finalize constat → PDF view → send
     // ---------------------------------------------------------------------------
     await page.getByRole("button", { name: "Finaliser le constat" }).click();
-    await page.waitForURL((url) => url.pathname.includes("/pdf") && url.search.includes("mode=view"));
+    await waitForPdfPreview(page);
 
     await page.getByRole("button", { name: "Continuer" }).click();
     await page.waitForURL((url) => url.search.includes("mode=send"));

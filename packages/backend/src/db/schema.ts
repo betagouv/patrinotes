@@ -25,7 +25,8 @@ export const user = pgTable(
       columns: [table.serviceId],
       foreignColumns: [service.id],
       name: "user_service_id_fkey",
-    }).onDelete("set null"),
+      // service_id is NOT NULL: a service still holding users cannot be deleted
+    }).onDelete("restrict"),
     unique("user_email_key").on(table.email),
   ],
 );
@@ -41,6 +42,10 @@ export const internalUser = pgTable(
     userId: text().notNull(),
     newsletter: boolean().default(false),
     createdAt: timestamp({ mode: "string" }).defaultNow(),
+    // when the terms of use (CGU) were accepted at signup: proof of consent
+    cguAcceptedAt: timestamp("cgu_accepted_at", { mode: "string" }),
+    // stable ProConnect identifier ("sub"), set on the first ProConnect sign-in
+    proconnectSub: text("proconnect_sub"),
   },
   (table) => [
     foreignKey({
@@ -48,6 +53,7 @@ export const internalUser = pgTable(
       foreignColumns: [user.id],
       name: "internal_user_userId_fkey",
     }).onDelete("cascade"),
+    unique("internal_user_proconnect_sub_key").on(table.proconnectSub),
   ],
 );
 
@@ -155,13 +161,14 @@ export const report = pgTable(
       columns: [table.createdBy],
       foreignColumns: [user.id],
       name: "report_createdBy_fkey",
-    }).onDelete("set null"),
+      // createdBy is NOT NULL: a user who wrote compte-rendus cannot be deleted (no cascade: they are service data)
+    }).onDelete("restrict"),
   ],
 );
 
 export const reportAttachment = pgTable("report_attachment", {
   id: text().primaryKey().notNull(),
-  isDeprecated: boolean("is_deprecated"),
+  isDeprecated: boolean("is_deprecated").default(false),
   isIgnored: boolean("is_ignored").default(false),
   attachmentId: text("attachment_id").notNull(),
   label: text(),
@@ -172,7 +179,7 @@ export const reportAttachment = pgTable("report_attachment", {
 
 export const stateReportAttachment = pgTable("state_report_attachment", {
   id: text().primaryKey().notNull(),
-  isDeprecated: boolean("is_deprecated"),
+  isDeprecated: boolean("is_deprecated").default(false),
   isIgnored: boolean("is_ignored").default(false),
   attachmentId: text("attachment_id").notNull(),
   stateReportId: text("state_report_id").notNull(),
@@ -195,11 +202,16 @@ export const stateReportAlert = pgTable("state_report_alert", {
   service_id: text("service_id"),
   mandatoryEmails: text("mandatory_emails"),
   additionalEmails: text("additional_emails"),
+  // server-side delivery of the alert email (not synced to the client schema): sent once, failures retried by
+  // the backend job (features/alertDelivery.ts) a limited number of times
+  sentAt: timestamp("sent_at", { mode: "string" }),
+  sendAttempts: integer("send_attempts").notNull().default(0),
+  lastSendAttemptAt: timestamp("last_send_attempt_at", { mode: "string" }),
 });
 
 export const stateReportAlertAttachment = pgTable("state_report_alert_attachment", {
   id: text().primaryKey().notNull(),
-  isDeprecated: boolean("is_deprecated"),
+  isDeprecated: boolean("is_deprecated").default(false),
   isIgnored: boolean("is_ignored").default(false),
   attachmentId: text("attachment_id").notNull(),
   stateReportAlertId: text("state_report_alert_id").notNull(),
@@ -215,24 +227,6 @@ export const pdfSnapshot = pgTable("pdf_snapshot", {
   report: text(),
   userId: text("user_id"),
 });
-
-export const pictures = pgTable(
-  "pictures",
-  {
-    id: text().primaryKey().notNull(),
-    reportId: text(),
-    url: text(),
-    createdAt: timestamp({ mode: "string" }),
-    finalUrl: text(),
-  },
-  (table) => [
-    foreignKey({
-      columns: [table.reportId],
-      foreignColumns: [report.id],
-      name: "pictures_reportId_fkey",
-    }).onDelete("cascade"),
-  ],
-);
 
 export const transactions = pgTable("transactions", {
   id: text().primaryKey().notNull(),
@@ -316,150 +310,9 @@ export const constatValidation = pgTable("constat_validation", {
   pdfPath: text("pdf_path").notNull(),
   createdAt: text("created_at").notNull(),
   serviceId: text("service_id"),
+  // when the validator accepted or declined (null while pending, and for decisions made before 0044 when unknown)
+  decidedAt: text("decided_at"),
 });
-
-export const merimee = pgTable(
-  "merimee",
-  {
-    rowid: integer(),
-    acmh: text("ACMH"),
-    actu: text("ACTU"),
-    acurl: text("ACURL"),
-    adrs: text("ADRS"),
-    affe: text("AFFE"),
-    aire: text("AIRE"),
-    appl: text("APPL"),
-    apro: text("APRO"),
-    archeo: text("ARCHEO"),
-    autp: text("AUTP"),
-    autr: text("AUTR"),
-    base: text("BASE"),
-    cada: text("CADA"),
-    cant: text("CANT"),
-    coll: text("COLL"),
-    com: text("COM"),
-    contact: text("CONTACT"),
-    contientImage: text("CONTIENT_IMAGE"),
-    coor: text("COOR"),
-    coorm: text("COORM"),
-    copy: text("COPY"),
-    couv: text("COUV"),
-    date: text("DATE"),
-    dbor: text("DBOR"),
-    deno: text("DENO"),
-    denq: text("DENQ"),
-    depl: text("DEPL"),
-    desc: text("DESC"),
-    dims: text("DIMS"),
-    dlab: text("DLAB"),
-    "dmaj(date)": text("DMAJ(DATE)"),
-    "dmis(date)": text("DMIS(DATE)"),
-    domn: text("DOMN"),
-    dosadrs: text("DOSADRS"),
-    doss: text("DOSS"),
-    dosurl: text("DOSURL"),
-    dosurlpdf: text("DOSURLPDF"),
-    dpro: text("DPRO"),
-    dpt: text("DPT"),
-    dptLettre: text("DPT_LETTRE"),
-    edif: text("EDIF"),
-    elev: text("ELEV"),
-    ener: text("ENER"),
-    esca: text("ESCA"),
-    etag: text("ETAG"),
-    etat: text("ETAT"),
-    etud: text("ETUD"),
-    genr: text("GENR"),
-    hist: text("HIST"),
-    hydr: text("HYDR"),
-    idagr: text("IDAGR"),
-    image: text("IMAGE"),
-    img: text("IMG"),
-    impl: text("IMPL"),
-    insee: text("INSEE"),
-    inte: text("INTE"),
-    jatt: text("JATT"),
-    jdat: text("JDAT"),
-    liens: text("LIENS"),
-    lieu: text("LIEU"),
-    linha: text("LINHA"),
-    lmdp: text("LMDP"),
-    loca: text("LOCA"),
-    lreg: text("LREG"),
-    mfich: text("MFICH"),
-    mhpp: text("MHPP"),
-    micr: text("MICR"),
-    mosa: text("MOSA"),
-    murs: text("MURS"),
-    nbor: text("NBOR"),
-    noms: text("NOMS"),
-    obs: text("OBS"),
-    paff: text("PAFF"),
-    parn: text("PARN"),
-    part: text("PART"),
-    pden: text("PDEN"),
-    pers: text("PERS"),
-    pint: text("PINT"),
-    plan: text("PLAN"),
-    ploc: text("PLOC"),
-    popArreteProtection: text("POP_ARRETE_PROTECTION"),
-    popContientGeolocalisation: text("POP_CONTIENT_GEOLOCALISATION"),
-    popCoordinatesPoint: text("POP_COORDINATES_POINT"),
-    popCoordinatesPolygon: text("POP_COORDINATES_POLYGON"),
-    popCoordonnees: text("POP_COORDONNEES"),
-    popDate: text("POP_DATE"),
-    popDossierProtection: text("POP_DOSSIER_PROTECTION"),
-    popDossierVert: text("POP_DOSSIER_VERT"),
-    popFlags: text("POP_FLAGS"),
-    popHasLocation: text("POP_HAS_LOCATION"),
-    popImport: text("POP_IMPORT"),
-    ppro: text("PPRO"),
-    prep: text("PREP"),
-    producteur: text("PRODUCTEUR"),
-    prot: text("PROT"),
-    psta: text("PSTA"),
-    ref: text("REF").primaryKey().notNull(),
-    refe: text("REFE"),
-    refim: text("REFIM"),
-    refjoc: text("REFJOC"),
-    refm: text("REFM"),
-    refmus: text("REFMUS"),
-    refo: text("REFO"),
-    refp: text("REFP"),
-    reg: text("REG"),
-    rema: text("REMA"),
-    remp: text("REMP"),
-    renv: text("RENV"),
-    repr: text("REPR"),
-    rfpa: text("RFPA"),
-    scld: text("SCLD"),
-    scle: text("SCLE"),
-    sclx: text("SCLX"),
-    site: text("SITE"),
-    stat: text("STAT"),
-    tech: text("TECH"),
-    them: text("THEM"),
-    tico: text("TICO"),
-    toit: text("TOIT"),
-    tout: text("TOUT"),
-    typo: text("TYPO"),
-    vert: text("VERT"),
-    video: text("VIDEO"),
-    visi: text("VISI"),
-    voca: text("VOCA"),
-    vout: text("VOUT"),
-    wadrs: text("WADRS"),
-    wcom: text("WCOM"),
-    web: text("WEB"),
-    wrenv: text("WRENV"),
-    zone: text("ZONE"),
-  },
-  (table) => [
-    index("merimee_dpt").using("btree", table.dpt.asc().nullsLast().op("text_ops")),
-    index("merimee_insee").using("btree", table.insee.asc().nullsLast().op("text_ops")),
-    index("merimee_producteur").using("btree", table.producteur.asc().nullsLast().op("text_ops")),
-  ],
-);
 
 export const popObjets = pgTable("pop_objets", {
   id: text().notNull(),
@@ -651,6 +504,18 @@ export const stateReport = pgTable(
     description: text(),
     observations: text(),
     titre_edifice: text("titre_edifice"),
+    // unité patrimoniale (MH complexe) : null = ensemble du monument
+    upId: text("up_id"),
+    upIdentifiant: text("up_identifiant"),
+    upIntitule: text("up_intitule"),
+    upIntituleComplet: text("up_intitule_complet"),
+    upNiveau: text("up_niveau"),
+    upProtection: text("up_protection"),
+    upTypeImmeuble: text("up_type_immeuble"),
+    upMonumentIdentifiant: text("up_monument_identifiant"), // identifiant agrégé de l'UP racine (monument)
+    upChemin: text("up_chemin"), // JSON [{ id, intitule }] de la racine (exclue) jusqu'à l'UP
+    // constats de plusieurs UP réunis dans un même rapport
+    rapportId: text("rapport_id"),
     // contexte de la visite
     natureVisite: text("nature_visite"),
     visite_partielle_details: text("visite_partielle_details"),
@@ -722,7 +587,7 @@ export const visitedSection = pgTable(
 
 export const visitedSectionAttachment = pgTable("visited_section_attachment", {
   id: text().primaryKey().notNull(),
-  isDeprecated: boolean("is_deprecated"),
+  isDeprecated: boolean("is_deprecated").default(false),
   isIgnored: boolean("is_ignored").default(false),
   attachmentId: text("attachment_id").notNull(),
   visitedSectionId: text("visited_section_id").notNull(),
@@ -746,6 +611,13 @@ export const userDept = pgTable(
     primaryKey({ columns: [table.userId, table.deptNumber], name: "user_dept_pkey" }),
   ],
 );
+
+/** Backend-only cache of dataspace "unités patrimoniales" API responses (not synced to clients). */
+export const upCache = pgTable("up_cache", {
+  key: text().primaryKey().notNull(), // "ref:<reference merimee>" or "id:<_id>"
+  payload: text(), // JSON of the raw API document(s); null = not found
+  fetchedAt: timestamp("fetched_at", { mode: "string", withTimezone: true }).notNull(),
+});
 
 export const popImages = pgTable("pop_images", {
   id: text().primaryKey().notNull(),
@@ -786,3 +658,145 @@ export const constatPdfDownload = pgTable(
     }),
   ],
 );
+
+/**
+ * Alert or visit annotation made from a fiche (MH, unité patrimoniale or objet mobilier), outside any constat.
+ * - kind "alerte": a problem to report (`alert` = section, as in a constat), optionally emailed;
+ * - kind "annotation": quick observations on an objet mobilier (presence, état, sécurité), optionally emailed.
+ * A row is a "draft" while the user fills it in, then "submitted"; the backend emails it (POST /api/monument-alert/send)
+ * and sets `sent_at`.
+ */
+export const monumentAlert = pgTable(
+  "monument_alert",
+  {
+    id: text().primaryKey().notNull(),
+    kind: text().notNull(),
+    status: text().notNull(),
+    referencePop: text("reference_pop").notNull(),
+    titreEdifice: text("titre_edifice"),
+    commune: text(),
+    upId: text("up_id"),
+    upIntitule: text("up_intitule"),
+    objetReference: text("objet_reference"),
+    objetTitre: text("objet_titre"),
+    alert: text(),
+    probleme: text(),
+    presence: text(),
+    etat: text(),
+    securite: text(),
+    commentaires: text(),
+    shouldSend: boolean("should_send"),
+    mandatoryEmails: text("mandatory_emails"),
+    additionalEmails: text("additional_emails"),
+    createdBy: text("created_by"),
+    createdByName: text("created_by_name"),
+    createdAt: timestamp("created_at", { mode: "string" }),
+    submittedAt: timestamp("submitted_at", { mode: "string" }),
+    sentAt: timestamp("sent_at", { mode: "string" }),
+    // failed sends by the backend job (features/alertDelivery.ts), which stops after a few
+    sendAttempts: integer("send_attempts").notNull().default(0),
+    service_id: text("service_id"),
+    // constat during which an annotation was made (reopened from that constat's objets)
+    stateReportId: text("state_report_id"),
+  },
+  (table) => [
+    index("monument_alert_reference_pop_idx").on(table.referencePop),
+    index("monument_alert_service_id_idx").on(table.service_id),
+    index("monument_alert_state_report_id_idx").on(table.stateReportId),
+  ],
+);
+
+export const monumentAlertAttachment = pgTable("monument_alert_attachment", {
+  id: text().primaryKey().notNull(),
+  isDeprecated: boolean("is_deprecated").default(false),
+  attachmentId: text("attachment_id").notNull(),
+  monumentAlertId: text("monument_alert_id").notNull(),
+  label: text(),
+  createdAt: timestamp("created_at", { mode: "string" }),
+  service_id: text("service_id"),
+});
+
+/**
+ * A service's corrections of the information of a fiche (`target`: "mh", "up" or "objet").
+ * They replace the POP / dataspace values on the fiche and prefill the service's next constats.
+ * Null = no correction for that field.
+ */
+export const monumentCorrection = pgTable(
+  "monument_correction",
+  {
+    id: text().primaryKey().notNull(),
+    target: text().notNull(),
+    referencePop: text("reference_pop").notNull(),
+    upId: text("up_id"),
+    objetReference: text("objet_reference"),
+    natureEdifice: text("nature_edifice"),
+    adresse: text(),
+    commune: text(),
+    communeHistorique: text("commune_historique"),
+    referenceCadastrale: text("reference_cadastrale"),
+    periodeConstruction: text("periode_construction"),
+    natureProtection: text("nature_protection"),
+    partiesProtegees: text("parties_protegees"),
+    description: text(),
+    emplacement: text(),
+    updatedAt: timestamp("updated_at", { mode: "string" }),
+    updatedBy: text("updated_by"),
+    service_id: text("service_id"),
+  },
+  (table) => [index("monument_correction_reference_pop_idx").on(table.referencePop)],
+);
+
+/**
+ * Long-lived sessions of the app (replaces Keycloak offline sessions).
+ * The refresh token handed to the client is `<id>.<secret>`; only sha256(secret) is stored.
+ * Rotated on every refresh; the previous hash stays valid for a short grace period so a refresh
+ * whose response was lost (flaky network on the field) doesn't log the agent out.
+ */
+export const authSession = pgTable(
+  "auth_session",
+  {
+    id: text().primaryKey().notNull(),
+    userId: text("user_id").notNull(),
+    provider: text().notNull(), // proconnect | magic_link | keycloak (migrated session)
+    tokenHash: text("token_hash").notNull(),
+    previousTokenHash: text("previous_token_hash"),
+    rotatedAt: timestamp("rotated_at", { mode: "string", withTimezone: true }),
+    // ProConnect id_token, needed as id_token_hint to log out of ProConnect
+    idToken: text("id_token"),
+    createdAt: timestamp("created_at", { mode: "string", withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { mode: "string", withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { mode: "string", withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { mode: "string", withTimezone: true }),
+  },
+  (table) => [
+    foreignKey({
+      columns: [table.userId],
+      foreignColumns: [user.id],
+      name: "auth_session_user_id_fkey",
+    }).onDelete("cascade"),
+    index("auth_session_user_id_idx").on(table.userId),
+  ],
+);
+
+/** One magic-link / one-time-code sign-in request. Single use, short lived. */
+export const loginChallenge = pgTable(
+  "login_challenge",
+  {
+    id: text().primaryKey().notNull(),
+    email: text().notNull(),
+    tokenHash: text("token_hash").notNull(),
+    codeHash: text("code_hash").notNull(),
+    attempts: integer().notNull().default(0),
+    createdAt: timestamp("created_at", { mode: "string", withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { mode: "string", withTimezone: true }).notNull(),
+    usedAt: timestamp("used_at", { mode: "string", withTimezone: true }),
+  },
+  (table) => [index("login_challenge_email_idx").on(table.email)],
+);
+
+/** Pending ProConnect authorization requests (state -> nonce). Single use, short lived. */
+export const oidcLoginState = pgTable("oidc_login_state", {
+  state: text().primaryKey().notNull(),
+  nonce: text().notNull(),
+  createdAt: timestamp("created_at", { mode: "string", withTimezone: true }).notNull().defaultNow(),
+});

@@ -28,7 +28,7 @@ Replaced the OpenStreetMap iframe in `PlanDeSituationModal` with a MapLibre GL m
 
 | Mode | Source | Type |
 |---|---|---|
-| **Plan** (default) | OpenFreeMap | Vector style URL: `https://tiles.openfreemap.org/styles/liberty` |
+| **Plan** (default) | Plan IGN (Geopf) | Vector style URL: `https://data.geopf.fr/annexes/ressources/vectorTiles/styles/PLAN.IGN/standard.json` |
 | **Satellite** | IGN Geopf | WMTS: `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&...&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&TILEMATRIXSET=PM` |
 
 Both are free, no API key required. Switching triggers `map.setStyle()`, which fires `style.load` and re-adds the cadastre overlay automatically.
@@ -37,14 +37,18 @@ Both are free, no API key required. Switching triggers `map.setStyle()`, which f
 
 ## Cadastre Overlay
 
-Always visible. Source:
+Always visible. Source: IGN Parcellaire Cadastral Informatisé (source layer `parcelle`, from zoom 15):
 ```
-https://openmaptiles.geo.data.gouv.fr/data/cadastre.json
+https://data.geopf.fr/tms/1.0.0/PCI/metadata.json
 ```
 
-Two layers added after every style load:
-- `parcelles-fill` — semi-transparent yellow fill (minzoom 14)
-- `parcelles-outline` — white stroke (minzoom 14)
+The PCI pads references (section `0D`, numero `0367`); stored references stay unpadded (`D 367`, as in POP).
+`parcelFromPci` / `parcelToPci` in `MapLibre.tsx` convert between the two.
+
+Layers added after every style load:
+- `parcelles-fill` — semi-transparent white fill (minzoom 15)
+- `parcelles-outline` — blue stroke (minzoom 15)
+- highlight fill/outline for the selected parcels, labels from zoom 16
 
 ---
 
@@ -63,5 +67,4 @@ On geocode success: `map.flyTo({ center, zoom: 17 })` + a marker pin.
 
 - Add a buildings layer (`batiments`) for context at high zoom
 - Make cadastre a toggleable overlay (add a third toggle button)
-- Add the IGN PLAN.IGN style as a third background option (stays on the same tile provider as cadastre)
 - Expose `onCoordinatesChange` prop if a route ever needs to save a location

@@ -23,6 +23,7 @@ export const ContactChips = (props: BoxProps & { disabled?: boolean }) => {
       {...props}
       onChange={(values) => form.setValue("contacts", values.join(","))}
       label="Contacts utiles"
+      headingLevel="h2"
       clauseId="contacts-utiles"
     />
   );

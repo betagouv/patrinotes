@@ -1,4 +1,5 @@
 import { FullWidthButton } from "#components/FullWidthButton.tsx";
+import { StepTitle } from "./StepTitle";
 import { Badge, Button, Input, Tile } from "#components/MUIDsfr.tsx";
 import { getDiff } from "#components/SyncForm.tsx";
 import { Flex } from "#components/ui/Flex.tsx";
@@ -40,21 +41,7 @@ export const ConstatDetaille = () => {
 
   return (
     <Stack mb={{ xs: "40px", lg: "80px" }} px="16px" pl={{ xs: "16px", lg: "64px" }} pt={{ xs: "16px", lg: "14px" }}>
-      <Typography
-        display={{
-          xs: "none",
-          lg: "block",
-        }}
-        component="h3"
-        fontSize="16px !important"
-        variant="h3"
-        fontWeight="500"
-        mb="40px"
-        pt="0 !important"
-        color={fr.colors.decisions.text.actionHigh.blueFrance.default}
-      >
-        Constat détaillé
-      </Typography>
+      <StepTitle>Constat détaillé</StepTitle>
 
       <EditDisabled mb="0" />
 

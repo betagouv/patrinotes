@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { evaluateWrite, readOnlyClientTables, syncPolicies } from "./syncPolicy";
+import { canEditReport, canEditStateReport, evaluateWrite, readOnlyClientTables, syncPolicies } from "./syncPolicy";
 
 /** Tables and columns of the PowerSync client schema, read from its source. */
 const readClientSchema = () => {
@@ -203,16 +203,230 @@ describe("evaluateWrite", () => {
     expect(other.allowed).toBe(false);
   });
 
-  it("refuses replaying a PUT on an existing row", async () => {
+  it("applies a PUT replayed on an existing row as an update, with the checks of a PATCH", async () => {
+    // the creation reached the server but its answer was lost: the device sends the row again, with later edits
+    const replayed = await evaluateWrite({
+      trx: noDb,
+      user,
+      table: "service_instructeurs",
+      op: "PUT",
+      id: "si-1",
+      data: { full_name: "DDT 75 (modifié)", email: "ddt@example.fr", service_id: "service-a" },
+      existing: { id: "si-1", full_name: "DDT 75", email: null, service_id: "service-a" },
+    });
+    expect(replayed).toEqual({
+      allowed: true,
+      update: true,
+      values: { full_name: "DDT 75 (modifié)", email: "ddt@example.fr", service_id: "service-a" },
+      dropped: [],
+    });
+
+    // server-owned columns of the stored row are kept, as for a PATCH
+    const moved = await evaluateWrite({
+      trx: noDb,
+      user,
+      table: "service_instructeurs",
+      op: "PUT",
+      id: "si-1",
+      data: { full_name: "DDT 75", service_id: "service-b" },
+      existing: { id: "si-1", full_name: "DDT 75", service_id: "service-a" },
+    });
+    expect(moved).toEqual({ allowed: true, update: true, values: { full_name: "DDT 75" }, dropped: ["service_id"] });
+
+    // a row the user may not edit stays refused
+    const foreign = await evaluateWrite({
+      trx: noDb,
+      user,
+      table: "service_instructeurs",
+      op: "PUT",
+      id: "si-2",
+      data: { full_name: "Pirate" },
+      existing: { id: "si-2", full_name: "DDT 92", service_id: "service-b" },
+    });
+    expect(foreign.allowed).toBe(false);
+  });
+
+  it("refuses a PUT replayed on an existing row of a table that cannot be updated", async () => {
     const decision = await evaluateWrite({
       trx: noDb,
       user,
-      table: "state_report",
+      table: "delegation",
       op: "PUT",
-      id: "constat-1",
-      data: {},
-      existing: { id: "constat-1", service_id: "service-a", created_by: "user-a" },
+      id: "delegation-1",
+      data: { createdBy: "user-a", delegatedTo: "user-b" },
+      existing: { id: "delegation-1", createdBy: "user-a", delegatedTo: "user-b" },
     });
     expect(decision.allowed).toBe(false);
+  });
+});
+
+describe("fiche alerts and corrections", () => {
+  const draft = {
+    id: "alert-1",
+    kind: "alerte",
+    status: "draft",
+    reference_pop: "PA00079952",
+    service_id: "service-a",
+    created_by: "user-a",
+    sent_at: null,
+  };
+
+  it("creates fiche alerts as drafts of the user, in the user's service, never already sent", async () => {
+    const decision = await evaluateWrite({
+      trx: noDb,
+      user,
+      table: "monument_alert",
+      op: "PUT",
+      id: "alert-1",
+      data: { ...draft, service_id: "service-b", created_by: "user-b", sent_at: "2026-11-10T10:00:00.000Z" },
+      existing: null,
+    });
+    expect(decision).toMatchObject({
+      allowed: true,
+      values: { service_id: "service-a", created_by: "user-a", sent_at: null, status: "draft" },
+    });
+
+    const submitted = await evaluateWrite({
+      trx: noDb,
+      user,
+      table: "monument_alert",
+      op: "PUT",
+      id: "alert-2",
+      data: { ...draft, status: "submitted" },
+      existing: null,
+    });
+    expect(submitted.allowed).toBe(false);
+  });
+
+  it("lets the author submit a draft, then refuses any further change", async () => {
+    const submit = await evaluateWrite({
+      trx: noDb,
+      user,
+      table: "monument_alert",
+      op: "PATCH",
+      id: "alert-1",
+      data: { status: "submitted", commentaires: "Fissure" },
+      existing: draft,
+    });
+    expect(submit).toMatchObject({ allowed: true, values: { status: "submitted", commentaires: "Fissure" } });
+
+    const edit = await evaluateWrite({
+      trx: noDb,
+      user,
+      table: "monument_alert",
+      op: "PATCH",
+      id: "alert-1",
+      data: { commentaires: "Autre" },
+      existing: { ...draft, status: "submitted" },
+    });
+    expect(edit.allowed).toBe(false);
+  });
+
+  it("lets the author complete a submitted annotation until it is emailed", async () => {
+    const annotation = { ...draft, kind: "annotation", status: "submitted", state_report_id: "constat-1" };
+    const edit = await evaluateWrite({
+      trx: noDb,
+      user,
+      table: "monument_alert",
+      op: "PATCH",
+      id: "alert-1",
+      data: { commentaires: "Autre" },
+      existing: annotation,
+    });
+    expect(edit).toMatchObject({ allowed: true, values: { commentaires: "Autre" } });
+
+    const sent = await evaluateWrite({
+      trx: noDb,
+      user,
+      table: "monument_alert",
+      op: "PATCH",
+      id: "alert-1",
+      data: { commentaires: "Autre" },
+      existing: { ...annotation, sent_at: "2026-11-10T10:00:00.000Z" },
+    });
+    expect(sent.allowed).toBe(false);
+  });
+
+  it("refuses alerts of another service", async () => {
+    const decision = await evaluateWrite({
+      trx: noDb,
+      user,
+      table: "monument_alert",
+      op: "DELETE",
+      id: "alert-1",
+      data: {},
+      existing: { ...draft, service_id: "service-b", created_by: "user-b" },
+    });
+    expect(decision.allowed).toBe(false);
+  });
+
+  it("keeps corrections in the user's service and their target fixed", async () => {
+    const decision = await evaluateWrite({
+      trx: noDb,
+      user,
+      table: "monument_correction",
+      op: "PUT",
+      id: "correction-1",
+      data: { target: "mh", reference_pop: "PA00079952", adresse: "1 rue", service_id: "service-b" },
+      existing: null,
+    });
+    expect(decision).toMatchObject({ allowed: true, values: { service_id: "service-a", updated_by: "user-a" } });
+
+    const other = await evaluateWrite({
+      trx: noDb,
+      user,
+      table: "monument_correction",
+      op: "PATCH",
+      id: "correction-2",
+      data: { adresse: "2 rue" },
+      existing: { id: "correction-2", target: "mh", reference_pop: "PA1", service_id: "service-b" },
+    });
+    expect(other.allowed).toBe(false);
+  });
+});
+
+describe("delegation (SEC-17)", () => {
+  /** A database holding one delegation: user-b delegated their documents to user-a. */
+  const dbWithDelegation = {
+    selectFrom: () => {
+      const filters: Record<string, unknown> = {};
+      const query = {
+        select: () => query,
+        where: (column: string, _op: string, value: unknown) => {
+          filters[column] = value;
+          return query;
+        },
+        executeTakeFirst: async () =>
+          filters.createdBy === "user-b" && filters.delegatedTo === "user-a" ? { id: "delegation-1" } : undefined,
+      };
+      return query;
+    },
+  } as any;
+
+  const colleagueConstat = { id: "constat-b", created_by: "user-b", service_id: "service-a" };
+
+  it("lets only the author edit a constat, even with a delegation", async () => {
+    expect(await canEditStateReport(dbWithDelegation, user, { ...colleagueConstat, created_by: "user-a" })).toBe(true);
+    expect(await canEditStateReport(dbWithDelegation, user, colleagueConstat)).toBe(false);
+    expect(await canEditStateReport(dbWithDelegation, user, { ...colleagueConstat, created_by: "user-a", service_id: "service-b" })).toBe(false);
+  });
+
+  it("refuses a delegate's sync write on a colleague's constat", async () => {
+    const decision = await evaluateWrite({
+      trx: dbWithDelegation,
+      user,
+      table: "state_report",
+      op: "PATCH",
+      id: colleagueConstat.id,
+      data: { commentaires: "modifié par le délégataire" },
+      existing: { ...colleagueConstat, attachment_id: null, validation_status: null },
+    });
+    expect(decision.allowed).toBe(false);
+  });
+
+  it("keeps the delegation on compte-rendus", async () => {
+    const report = { id: "report-b", createdBy: "user-b", redactedById: null, service_id: "service-a" };
+    expect(await canEditReport(dbWithDelegation, user, report)).toBe(true);
+    expect(await canEditReport(dbWithDelegation, user, { ...report, createdBy: "user-c" })).toBe(false);
   });
 });

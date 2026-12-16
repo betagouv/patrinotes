@@ -1,14 +1,14 @@
 import { EmailInput } from "#components/EmailInput.tsx";
-import { InputGroupWithTitle } from "#components/InputGroup";
+import { InputGroup } from "#components/InputGroup";
 import { Button, Center, Input, Select } from "#components/MUIDsfr.tsx";
 import { SmartAddressInput } from "#components/SmartAddressInput.tsx";
 import { useTabsContext } from "#components/Tabs.tsx";
 import { SpaceTypeChips } from "#components/chips/SpaceTypeChips";
 import { Divider } from "#components/ui/Divider.tsx";
 import { Flex } from "#components/ui/Flex.tsx";
-import { Box, Stack } from "@mui/material";
+import { Box, Stack, Typography } from "@mui/material";
 import { format, parse } from "date-fns";
-import { useRef, useState } from "react";
+import { PropsWithChildren, ReactNode, useRef, useState } from "react";
 import { IconLink } from "#components/ui/IconLink.tsx";
 import { CadastreMapModal } from "./CadastreMapModal";
 import { useFormContext, useWatch } from "react-hook-form";
@@ -20,6 +20,21 @@ import { ServiceInstructeurSelect } from "./ServiceInstructeurSelect";
 import { useSpeechToTextV2 } from "./audio-record/SpeechRecorder.hook";
 import { DictationTextArea } from "./audio-record/DictationTextArea";
 import { PeopleList } from "./state-report/steps/ContexteVisite";
+
+/**
+ * Section du formulaire de compte-rendu : son intitulé est un titre de niveau 2 (sous le h1 « Compte-rendu »),
+ * avec l'apparence de l'ancien intitulé (InputGroupWithTitle).
+ */
+export const ReportFormSection = ({ title, children }: PropsWithChildren<{ title: ReactNode }>) => (
+  <InputGroup asChild>
+    <Flex flexDirection="column">
+      <Typography component="h2" variant="h6" mb="30px" fontSize="20px">
+        {title}
+      </Typography>
+      {children}
+    </Flex>
+  </InputGroup>
+);
 
 export const InfoForm = () => {
   const form = useFormContext<Report>();
@@ -99,7 +114,7 @@ export const InfoForm = () => {
 
   return (
     <Flex flexDirection="column" width="100%" maxWidth="800px" padding="16px" mt={{ lg: "24px", xs: "16px" }}>
-      <InputGroupWithTitle title="Le rendez-vous">
+      <ReportFormSection title="Le rendez-vous">
         <Flex gap={{ xs: "0", lg: "16px" }} flexDirection={{ xs: "column", lg: "row" }}>
           <Select
             sx={{ flex: { xs: "none", lg: 1 }, mb: { xs: "24px", lg: "16px" } }}
@@ -149,11 +164,11 @@ export const InfoForm = () => {
         <Box>
           <PeopleList isDisabled={isFormDisabled} form={form} name="personnes_presentes" showInitialInput />
         </Box>
-      </InputGroupWithTitle>
+      </ReportFormSection>
 
       <Divider mt="12px" mb="40px" />
 
-      <InputGroupWithTitle title="Le projet">
+      <ReportFormSection title="Le projet">
         <DescriptionInput />
 
         <SmartAddressInput />
@@ -204,7 +219,7 @@ export const InfoForm = () => {
           </Box>
         </Flex>
         <SpaceTypeChips className={{ flex: { xs: "none", lg: 1 } }.toString()} disabled={isFormDisabled} />
-      </InputGroupWithTitle>
+      </ReportFormSection>
 
       <Center justifyContent={{ xs: "center", lg: "flex-start" }} mt={{ xs: "30px", lg: "50px" }} mb="120px">
         <Button

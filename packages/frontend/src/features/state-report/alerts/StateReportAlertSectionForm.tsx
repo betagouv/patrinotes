@@ -19,7 +19,7 @@ import { AlertErrors, checkAlertErrors } from "./StateReportAlert.utils";
 import { AlertSectionName, AlertSectionsForm } from "./StateReportAlertsMenu";
 import { LinkButton } from "#components/ui/LinkButton.tsx";
 import { StateReportAlertsEmailInput } from "./StateReportAlertsEmailInput";
-import { useAlertErrors, useIsEditingAlertEmail } from "../side-menu/StateReportSideMenu.store";
+import { stateReportMenuTitleId, useAlertErrors, useIsEditingAlertEmail } from "../side-menu/StateReportSideMenu.store";
 import { AlertWithAttachments } from "@patrinotes/pdf/utils";
 import { Awaitable } from "../../../utils";
 
@@ -67,7 +67,14 @@ export const StateReportAlertSectionForm = ({
         {null}
       </MenuTitle>
 
-      <Typography fontSize="16px" fontWeight="bold" mb="16px">
+      <Typography
+        component="h2"
+        id={stateReportMenuTitleId}
+        color="inherit"
+        fontSize="16px"
+        fontWeight="bold"
+        mb="16px"
+      >
         Alerte : {title}
       </Typography>
 

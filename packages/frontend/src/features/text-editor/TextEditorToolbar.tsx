@@ -27,6 +27,7 @@ export const TextEditorToolbar = () => {
         iconId="fr-icon-bold"
         type="button"
         nativeButtonProps={{
+          "aria-pressed": editor.isActive("bold"),
           onPointerDown: (event) => event.preventDefault(),
           onClick: () => editor.chain().focus().toggleBold().run(),
         }}
@@ -41,6 +42,7 @@ export const TextEditorToolbar = () => {
         type="button"
         iconId="fr-icon-italic"
         nativeButtonProps={{
+          "aria-pressed": editor.isActive("italic"),
           onPointerDown: (event) => event.preventDefault(),
           onClick: () => editor.chain().focus().toggleItalic().run(),
         }}
@@ -55,6 +57,7 @@ export const TextEditorToolbar = () => {
         iconId="ri-underline"
         type="button"
         nativeButtonProps={{
+          "aria-pressed": editor.isActive("underline"),
           onPointerDown: (event) => event.preventDefault(),
           onClick: () => editor.chain().focus().toggleUnderline().run(),
         }}
@@ -70,6 +73,7 @@ export const TextEditorToolbar = () => {
         iconId="fr-icon-list-unordered"
         type="button"
         nativeButtonProps={{
+          "aria-pressed": editor.isActive("bulletList"),
           onPointerDown: (event) => event.preventDefault(),
           onClick: () => editor.chain().focus().toggleBulletList().run(),
         }}
@@ -86,6 +90,7 @@ export const TextEditorToolbar = () => {
         iconId="fr-icon-list-ordered"
         type="button"
         nativeButtonProps={{
+          "aria-pressed": editor.isActive("orderedList"),
           onPointerDown: (event) => event.preventDefault(),
           onClick: () => editor.chain().focus().toggleOrderedList().run(),
         }}
@@ -157,6 +162,14 @@ const ColorInput = () => {
   );
 };
 
+const colorNames: Record<string, string> = {
+  black: "noir",
+  "#e1000f": "rouge",
+  "#d64d00": "orange",
+  "#000091": "bleu",
+  "#118d49": "vert",
+};
+
 const ColorButton = ({ color, value, onClose }: { color: string; value: string; onClose: () => void }) => {
   const editor = useContext(TextEditorContext).editor!;
 
@@ -166,7 +179,7 @@ const ColorButton = ({ color, value, onClose }: { color: string; value: string; 
     <Box
       component="button"
       type="button"
-      aria-label={`Appliquer la couleur ${color}`}
+      aria-label={`Appliquer la couleur ${colorNames[color] ?? color}`}
       aria-pressed={isSelected}
       onClick={() => {
         editor.chain().focus().setColor(color).run();

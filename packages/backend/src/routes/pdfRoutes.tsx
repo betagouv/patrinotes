@@ -1,7 +1,7 @@
 import { Type, type FastifyPluginAsyncTypebox } from "@fastify/type-provider-typebox";
 import { authenticate } from "./authMiddleware";
 import { Database, db } from "../db/db";
-import { sendReportMail, sendStateReportMail, sendAlertEmail, sendValidationRequestMail } from "../features/mail";
+import { sendReportMail, sendStateReportMail, sendValidationRequestMail } from "../features/mail";
 import { addDays } from "date-fns";
 import { generatePresignedUrl } from "../services/uploadService";
 import { Service } from "../../../frontend/src/db/AppSchema";
@@ -10,16 +10,17 @@ import { v4 } from "uuid";
 import { Selectable, sql } from "kysely";
 import { getServices } from "../services/services";
 import { deserializeMandatoryEmails } from "@patrinotes/pdf/utils";
-import { getStateReportMailName } from "@patrinotes/pdf/constat";
+import { getGroupedStateReportMailName, getStateReportMailName } from "@patrinotes/pdf/constat";
 import { AppError } from "../features/errors";
-import { randomInt } from "crypto";
-import base62 from "base62";
-import { ENV } from "../envVars";
 import { sentry } from "../features/sentry";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { parseHTML } from "linkedom";
 import { getPDFInMailName } from "@patrinotes/pdf";
+import { createAttachmentRedirection } from "../features/attachmentRedirection";
 import { canEditReport, canEditStateReport, findReport, findStateReport } from "../features/sync/syncPolicy";
+import { assertRecipientLimit } from "../features/recipients";
+import { getAlertRecipients } from "../features/alertRecipients";
+import { sendStateReportAlert } from "../features/alertDelivery";
+import { assertUploadAllowed, PDF_TYPE } from "../features/uploadLimits";
 
 const debug = makeDebug("pdf-plugin");
 
@@ -42,25 +43,6 @@ const assertPdfPathOf = (pdfPath: string, documentId: string) => {
     throw new AppError(400, "Chemin du PDF invalide");
 };
 
-const createAttachmentRedirection = async ({
-  s3Key,
-  createdBy,
-  sentTo,
-  name,
-}: {
-  s3Key: string;
-  createdBy: string;
-  sentTo: string;
-  name?: string;
-}) => {
-  const id = base62.encode(randomInt(1, 281474976710655));
-  await db
-    .insertInto("attachment_redirection")
-    .values({ id, s3_key: s3Key, created_at: new Date().toISOString(), created_by: createdBy, sent_to: sentTo, name })
-    .execute();
-  return `${ENV.BACKEND_URL}/attachment/${id}${name ? `/${name}` : ""}`;
-};
-
 export const pdfPlugin: FastifyPluginAsyncTypebox = async (fastify, _) => {
   fastify.addHook("preHandler", authenticate);
 
@@ -68,7 +50,8 @@ export const pdfPlugin: FastifyPluginAsyncTypebox = async (fastify, _) => {
     "/report/upload-url",
     {
       schema: {
-        body: Type.Object({ reportId: Type.String() }),
+        // size of the PDF, signed in the upload URL
+        body: Type.Object({ reportId: Type.String(), size: Type.Number() }),
         response: {
           200: Type.Object({ uploadUrl: Type.String(), pdfPath: Type.String() }),
         },
@@ -78,9 +61,11 @@ export const pdfPlugin: FastifyPluginAsyncTypebox = async (fastify, _) => {
       const { reportId } = request.body;
       await assertCanEditReportIfStored(request.user!, reportId);
       const pdfPath = reportId + "/compte_rendu_" + Math.round(Date.now() / 1000) + ".pdf";
+      const { size } = assertUploadAllowed({ contentType: PDF_TYPE, size: request.body.size, accept: "pdf" });
       const uploadUrl = await request.services.upload.getPresignedUploadUrl({
         filePath: pdfPath,
-        contentType: "application/pdf",
+        contentType: PDF_TYPE,
+        contentLength: size,
       });
       return { uploadUrl, pdfPath };
     },
@@ -160,6 +145,7 @@ export const pdfPlugin: FastifyPluginAsyncTypebox = async (fastify, _) => {
     if (!(await canEditReport(db, request.user!, await findReport(db, reportId)))) {
       throw new AppError(403, "Vous ne pouvez pas envoyer ce compte-rendu");
     }
+    assertRecipientLimit(rawRecipients);
 
     const pdf = await request.services.upload.getAttachment({ filePath: pdfPath });
 
@@ -280,7 +266,8 @@ export const pdfPlugin: FastifyPluginAsyncTypebox = async (fastify, _) => {
     "/state-report/upload-url",
     {
       schema: {
-        body: Type.Object({ stateReportId: Type.String() }),
+        // size of the PDF, signed in the upload URL
+        body: Type.Object({ stateReportId: Type.String(), size: Type.Number() }),
         response: {
           200: Type.Object({ uploadUrl: Type.String(), pdfPath: Type.String() }),
         },
@@ -290,9 +277,11 @@ export const pdfPlugin: FastifyPluginAsyncTypebox = async (fastify, _) => {
       const { stateReportId } = request.body;
       await assertCanEditStateReportIfStored(request.user!, stateReportId);
       const pdfPath = stateReportId + "/constat_d_etat_" + Math.round(Date.now() / 1000) + ".pdf";
+      const { size } = assertUploadAllowed({ contentType: PDF_TYPE, size: request.body.size, accept: "pdf" });
       const uploadUrl = await request.services.upload.getPresignedUploadUrl({
         filePath: pdfPath,
-        contentType: "application/pdf",
+        contentType: PDF_TYPE,
+        contentLength: size,
       });
       return { uploadUrl, pdfPath };
     },
@@ -320,6 +309,19 @@ export const pdfPlugin: FastifyPluginAsyncTypebox = async (fastify, _) => {
     if (!(await canEditStateReport(db, user, stateReportQuery))) {
       throw new AppError(403, "Vous ne pouvez pas envoyer ce constat");
     }
+    // the constat and each alert sent with it: checked before anything is stored or sent
+    assertRecipientLimit(request.body.recipients);
+    for (const alert of alerts ?? []) {
+      if (alert.should_send) assertRecipientLimit(getAlertRecipients(alert));
+    }
+
+    // rapport groupé (MH complexe): the PDF holds every constat of the rapport, all of them are sent with it
+    const groupedReports = await getGroupedStateReports({
+      principal: stateReportQuery,
+      stateReportIds: request.body.stateReportIds,
+      serviceId: user.service_id,
+    });
+    const isGrouped = groupedReports.length > 1;
 
     // Several rows may exist for one user and service (created offline on two devices):
     // prefer the one that enables validation, then the oldest id, so the choice is stable.
@@ -344,26 +346,43 @@ export const pdfPlugin: FastifyPluginAsyncTypebox = async (fastify, _) => {
     }
 
     await db.transaction().execute(async (tx) => {
-      await tx
-        .insertInto("state_report_attachment")
-        .values({
-          id: pdfPath,
-          attachment_id: pdfPath,
-          is_deprecated: false,
-          state_report_id: stateReportId,
-          created_at: new Date().toISOString(),
-          service_id: user.service_id,
-        })
-        .execute();
+      for (const report of groupedReports) {
+        await tx
+          .insertInto("state_report_attachment")
+          .values({
+            id: report.id === stateReportId ? pdfPath : `${pdfPath}#${report.id}`,
+            attachment_id: pdfPath,
+            is_deprecated: false,
+            state_report_id: report.id,
+            created_at: new Date().toISOString(),
+            service_id: user.service_id,
+          })
+          .execute();
+      }
 
       await tx
         .updateTable("state_report")
-        // Reset a previous "declined" status: a re-sent report must be locked again
-        // (it becomes "pending" below when it needs validation).
-        .set({ attachment_id: pdfPath, pdf_size: request.body.pdfSize ?? null, validation_status: null })
-        .where("id", "=", stateReportId)
-        .execute();
+        .set({
+          attachment_id: pdfPath,
+          pdf_size: request.body.pdfSize ?? null,
+          // A declined group may be sent again without validation; clear the old decline in either send path.
+          validation_status: null,
+        })
+        .where(
+          "id",
+          "in",
+          groupedReports.map((r) => r.id),
+        )
+        .where((eb) => eb.or([eb("attachment_id", "is", null), eb("validation_status", "=", "declined")]))
+        .executeTakeFirst()
+        .then((result) => {
+          if (Number(result.numUpdatedRows) !== groupedReports.length) {
+            throw new AppError(409, "Un ou plusieurs constats du rapport ont déjà été envoyés");
+          }
+        });
     });
+
+    const pdfName = getGroupedStateReportMailName(groupedReports);
 
     const userMail = user.email;
     const recipients = request.body.recipients
@@ -375,51 +394,55 @@ export const pdfPlugin: FastifyPluginAsyncTypebox = async (fastify, _) => {
 
     const stateReport = stateReportQuery as Selectable<Database["state_report"]>;
 
-    const alertsAlreadySent = !!stateReportQuery?.alerts_sent;
+    // a constat's alerts are sent once; in a rapport groupé, each alert is sent with its own constat
+    const reportsById = new Map(groupedReports.map((r) => [r.id, r]));
+    const alertsToSend = alerts?.length
+      ? await db
+          .selectFrom("state_report_alert")
+          .select(["id", "state_report_id", "sent_at"])
+          .where(
+            "id",
+            "in",
+            alerts.map((a) => a.id),
+          )
+          .execute()
+      : [];
+    const alertReportIds = new Map(alertsToSend.map((a) => [a.id, a.state_report_id]));
+    const alreadySent = new Set(alertsToSend.filter((a) => !!a.sent_at).map((a) => a.id));
+    // an alert not uploaded yet by the client belongs to the constat being sent, as before rapports groupés
+    const getAlertReport = (alertId: string) =>
+      alertReportIds.has(alertId) ? (reportsById.get(alertReportIds.get(alertId)!) ?? null) : stateReportQuery;
+    // never an alert already emailed (a previous send of the constat, or the retry job)
+    const unsentAlerts = (alerts || []).filter((alert) => {
+      const report = getAlertReport(alert.id);
+      return !!report && !report.alerts_sent && !alreadySent.has(alert.id);
+    });
 
-    if (!alertsAlreadySent && alerts && alerts.length > 0) {
-      const alertsAttachmentsQuery = await db
-        .selectFrom("state_report_alert_attachment")
-        .selectAll()
-        .where(
-          "state_report_alert_id",
-          "in",
-          alerts.map((a) => a.id),
-        )
-        .where("is_deprecated", "=", false)
-        .where("is_ignored", "=", false)
-        .execute();
+    if (unsentAlerts.length > 0) {
+      // A constat whose alert failed to send keeps alerts_sent false: the backend job retries that alert
+      // (features/alertDelivery.ts), and a later send of the constat tries it too, never the ones already sent.
+      const reportIdsWithFailedAlert = new Set<string>();
 
-      for (const alert of alerts) {
+      for (const alert of unsentAlerts) {
         if (!alert.should_send) continue;
+        const alertStateReport = getAlertReport(alert.id)! as Selectable<Database["state_report"]>;
 
         try {
-          const mandatoryEmails = deserializeMandatoryEmails(alert.mandatory_emails || "");
-          const additionalEmails = alert.additional_emails
-            ? alert.additional_emails.split(",").map((e) => e.trim().toLowerCase())
-            : [];
-
-          const alertRecipients = Array.from(
-            new Set([...mandatoryEmails.map((e) => e.email.toLowerCase()), ...additionalEmails]),
-          );
-
-          const alertAttachments = alertsAttachmentsQuery.filter((a) => a.state_report_alert_id === alert.id);
-
-          await sendAlertEmail({
-            to: alertRecipients.join(","),
-            stateReport: stateReport!,
-            alert: { ...alert, attachments: alertAttachments as any[], should_send: 1 },
-            user,
-          });
-
-          debug(`Alert email sent for alert ${alert.id} to ${alertRecipients.join(",")}`);
+          const sent = await sendStateReportAlert({ alert, stateReport: alertStateReport, user });
+          if (sent) debug(`Alert email sent for alert ${alert.id} to ${getAlertRecipients(alert).length} recipient(s)`);
         } catch (alertError) {
           sentry?.captureException(alertError, { extra: { alertId: alert.id } });
-          console.error(`Failed to send alert email for alert ${alert.id}:`, alertError);
+          console.error("Failed to send alert email:", alertError);
+          reportIdsWithFailedAlert.add(alertStateReport.id);
         }
       }
 
-      await db.updateTable("state_report").set({ alerts_sent: true }).where("id", "=", stateReportId).execute();
+      const sentReportIds = Array.from(new Set(unsentAlerts.map((a) => getAlertReport(a.id)!.id))).filter(
+        (id) => !reportIdsWithFailedAlert.has(id),
+      );
+      if (sentReportIds.length > 0) {
+        await db.updateTable("state_report").set({ alerts_sent: true }).where("id", "in", sentReportIds).execute();
+      }
     }
 
     if (validatorEmail) {
@@ -443,12 +466,17 @@ export const pdfPlugin: FastifyPluginAsyncTypebox = async (fastify, _) => {
       await db
         .updateTable("state_report")
         .set({ validation_status: "pending" })
-        .where("id", "=", stateReportId)
+        .where(
+          "id",
+          "in",
+          groupedReports.map((r) => r.id),
+        )
         .execute();
 
       await sendValidationRequestMail({
         validatorEmail,
         stateReport,
+        groupedReports: isGrouped ? groupedReports : undefined,
         validationToken: token,
         creatorName: user.name,
       });
@@ -457,7 +485,7 @@ export const pdfPlugin: FastifyPluginAsyncTypebox = async (fastify, _) => {
         s3Key: "attachment/" + pdfPath,
         createdBy: user.id,
         sentTo: validatorEmail,
-        name: getStateReportMailName({ titre_edifice: stateReportQuery.titre_edifice }),
+        name: pdfName,
       });
       return url;
     }
@@ -466,12 +494,13 @@ export const pdfPlugin: FastifyPluginAsyncTypebox = async (fastify, _) => {
       s3Key: "attachment/" + pdfPath,
       createdBy: user.id,
       sentTo: recipients.join(","),
-      name: getStateReportMailName({ titre_edifice: stateReportQuery.titre_edifice }),
+      name: pdfName,
     });
     await sendStateReportMail({
       recipients: recipients.join(","),
       pdfUrl: pdfMailUrl,
       stateReport: stateReport!,
+      groupedReports: isGrouped ? groupedReports : undefined,
       user,
     });
 
@@ -491,16 +520,18 @@ export const pdfPlugin: FastifyPluginAsyncTypebox = async (fastify, _) => {
     for (const recipient of recipients) {
       const id = v4();
 
-      await db
-        .insertInto("state_report_sent_email")
-        .values({
-          id,
-          state_report_id: stateReportId,
-          sent_to: recipient,
-          sent_at: new Date().toISOString(),
-          service_id: user.service_id,
-        })
-        .execute();
+      for (const report of groupedReports) {
+        await db
+          .insertInto("state_report_sent_email")
+          .values({
+            id: report.id === stateReportId ? id : v4(),
+            state_report_id: report.id,
+            sent_to: recipient,
+            sent_at: new Date().toISOString(),
+            service_id: user.service_id,
+          })
+          .execute();
+      }
 
       await db
         .insertInto("suggested_email")
@@ -513,10 +544,67 @@ export const pdfPlugin: FastifyPluginAsyncTypebox = async (fastify, _) => {
       s3Key: "attachment/" + pdfPath,
       createdBy: user.id,
       sentTo: recipients.join(","),
-      name: getStateReportMailName({ titre_edifice: stateReportQuery.titre_edifice }),
+      name: pdfName,
     });
     return url;
   });
+};
+
+type StateReportRow = Selectable<Database["state_report"]> & { createdByName?: string | null };
+
+/**
+ * Constats sent in one PDF: the principal one and every active member of its rapport.
+ * The client IDs define the chapter order only; membership and sendability are authoritative on the server.
+ */
+export const getGroupedStateReports = async ({
+  principal,
+  stateReportIds,
+  serviceId,
+}: {
+  principal: StateReportRow;
+  stateReportIds?: string[];
+  serviceId: string;
+}): Promise<StateReportRow[]> => {
+  if (principal.service_id !== serviceId) throw new AppError(403, "Vous ne pouvez pas envoyer ce constat");
+  if (principal.attachment_id && principal.validation_status !== "declined") {
+    throw new AppError(409, "Ce constat a déjà été envoyé");
+  }
+
+  if (!principal.rapport_id) {
+    if ((stateReportIds ?? []).some((id) => id !== principal.id)) {
+      throw new AppError(400, "Ce constat ne fait pas partie d'un rapport groupé");
+    }
+    return [principal];
+  }
+
+  const members = await db
+    .selectFrom("state_report")
+    .selectAll()
+    .where("rapport_id", "=", principal.rapport_id)
+    .where("service_id", "=", serviceId)
+    .where((eb) => eb.or([eb("disabled", "=", false), eb("disabled", "is", null)]))
+    .execute();
+
+  if (!members.some((member) => member.id === principal.id)) {
+    throw new AppError(400, "Le constat ne fait pas partie de ce rapport");
+  }
+
+  const requestedIds = Array.from(new Set(stateReportIds ?? []));
+  const memberIds = new Set(members.map((member) => member.id));
+  if (
+    requestedIds.length !== memberIds.size ||
+    requestedIds.some((id) => !memberIds.has(id)) ||
+    Array.from(memberIds).some((id) => !requestedIds.includes(id))
+  ) {
+    throw new AppError(409, "Le rapport a changé. Rechargez la page avant de l'envoyer.");
+  }
+
+  if (members.some((member) => !!member.attachment_id && member.validation_status !== "declined")) {
+    throw new AppError(409, "Un ou plusieurs constats du rapport ont déjà été envoyés");
+  }
+
+  const order = new Map(requestedIds.map((id, index) => [id, index]));
+  return members.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
 };
 
 export const reportPdfTSchema = {
@@ -563,6 +651,8 @@ export const stateReportPdfTSchema = {
     pdfPath: Type.String(),
     pdfSize: Type.Optional(Type.Number()),
     stateReportId: Type.String(),
+    /** rapport groupé: every constat in the PDF, in chapter order (stateReportId included) */
+    stateReportIds: Type.Optional(Type.Array(Type.String())),
     recipients: Type.String(),
     alerts: Type.Optional(Type.Array(AlertSchema)),
   }),

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockUsers, signup } from "./utils";
+import { mockUsers, signup, startConstatFromFiche, waitForPdfPreview } from "./utils";
 import { resetDatabase } from "./setup";
 import { db } from "../packages/backend/src/db/db";
 import { v4 } from "uuid";
@@ -7,6 +7,7 @@ import { v4 } from "uuid";
 const mailpitPort = process.env.MAILPIT_WEB_PORT ?? "3018";
 const backendPort = process.env.BACKEND_PORT ?? "3011";
 const validatorEmail = "validator@example.com";
+const formatToday = () => new Date().toLocaleDateString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric" });
 
 test.describe("Constat validation flow", () => {
   test.beforeAll(async () => {
@@ -26,8 +27,8 @@ test.describe("Constat validation flow", () => {
     // Navigate via the in-app link to avoid a full page reload (auth is saved
     // async to storage; a page.goto would race with that save).
     // -------------------------------------------------------------------------
-    await page.locator('a[href="/account"]').first().click();
-    await page.waitForURL((url) => url.pathname === "/account");
+    await page.locator('a[href="/compte"]').first().click();
+    await page.waitForURL((url) => url.pathname === "/compte");
 
     // Toggle "Envoyer les constats sous couvert de validation"
     await page.getByLabel("Envoyer les constats sous couvert de validation").check({ force: true });
@@ -39,7 +40,7 @@ test.describe("Constat validation flow", () => {
     // the button inside the section (all save buttons share the same text so we
     // use the one that comes after the toggle label in the DOM).
     const validationSaveBtn = page
-      .locator("h3#validation")
+      .locator("h2#validation")
       .locator("xpath=..")
       .getByRole("button", { name: "Enregistrer" });
     await validationSaveBtn.click();
@@ -51,14 +52,7 @@ test.describe("Constat validation flow", () => {
     // 3. Complete the constat flow (same as constat.spec.ts)
     // -------------------------------------------------------------------------
     await page.goto("./");
-    await page.getByText("Créer un constat d'état").click();
-    await page.waitForURL((url) => url.pathname.startsWith("/constat/"));
-
-    // Step 1: Informations
-    const autocomplete = page.getByLabel("Nom ou référence du monument");
-    await autocomplete.waitFor();
-    await autocomplete.fill("Château de Test");
-    await page.getByRole("option", { name: /Château de Test/ }).click();
+    await startConstatFromFiche(page, "Château de Test", /^Château de Test/);
     await page.waitForFunction(() => document.body.innerText.includes("Château de Test"));
     await page.getByRole("button", { name: "Contexte de la visite" }).click();
     await page.waitForURL((url) => url.search.includes("contexte-visite"));
@@ -76,8 +70,7 @@ test.describe("Constat validation flow", () => {
     await page.getByRole("button", { name: "Couverture" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
-    await dialog.getByRole("radio", { name: "Bon" }).check({ force: true });
-    await dialog.getByRole("radio", { name: "50%" }).check({ force: true });
+    await dialog.getByRole("radio", { name: "Léger" }).check({ force: true });
     await dialog.locator("textarea").fill("Bon état général.");
     await dialog.getByRole("button", { name: "Valider" }).click();
     await dialog.waitFor({ state: "hidden" });
@@ -86,9 +79,10 @@ test.describe("Constat validation flow", () => {
 
     // Step 4: Constat général
     await page.getByRole("radio", { name: "Bon" }).first().check({ force: true });
-    await page.getByRole("radio", { name: "50%" }).first().check({ force: true });
+    if (await page.getByRole("radio", { name: "50%" }).first().isVisible())
+      await page.getByRole("radio", { name: "50%" }).first().check({ force: true });
     await page.getByRole("button", { name: "Finaliser le constat" }).click();
-    await page.waitForURL((url) => url.pathname.includes("/pdf") && url.search.includes("mode=view"));
+    await waitForPdfPreview(page);
 
     // Step 5: PDF preview → send mode
     await page.getByRole("button", { name: "Continuer" }).click();
@@ -174,6 +168,21 @@ test.describe("Constat validation flow", () => {
     await expect(page.getByText("Constat accepté")).toBeVisible();
 
     // -------------------------------------------------------------------------
+    // 9b. Once decided, the link only shows the decision and its date, no PDF (SEC-08)
+    // -------------------------------------------------------------------------
+    await page.goto(validationUrl);
+    await expect(page.getByText(`Ce constat a déjà été accepté le ${formatToday()}.`)).toBeVisible();
+    await expect(page.locator("canvas[data-test-id='pdf-canvas-1']")).toHaveCount(0);
+    const decidedInfo = await (
+      await request.get(`http://127.0.0.1:${backendPort}/api/constat-validation/${validationToken}`)
+    ).json();
+    expect(decidedInfo).toEqual({ status: "accepted", decidedAt: expect.any(String) });
+    const decidedPdfResp = await request.get(
+      `http://127.0.0.1:${backendPort}/api/constat-validation/${validationToken}/pdf`,
+    );
+    expect(decidedPdfResp.status()).toBe(410);
+
+    // -------------------------------------------------------------------------
     // 10. Verify the constat email was now sent to the original recipient
     // -------------------------------------------------------------------------
     const finalMessagesResp = await request.get(`http://localhost:${mailpitPort}/api/v1/messages`);
@@ -236,13 +245,7 @@ test.describe("Constat validation flow", () => {
     // Navigate within the SPA to avoid losing in-memory auth state
     await page.locator('a[href="/"]').first().click();
     await page.waitForURL((url) => url.pathname === "/");
-    await page.getByText("Créer un constat d'état").click();
-    await page.waitForURL((url) => url.pathname.startsWith("/constat/"));
-
-    const autocomplete = page.getByLabel("Nom ou référence du monument");
-    await autocomplete.waitFor();
-    await autocomplete.fill("Château de Test");
-    await page.getByRole("option", { name: /Château de Test/ }).click();
+    await startConstatFromFiche(page, "Château de Test", /^Château de Test/);
     await page.waitForFunction(() => document.body.innerText.includes("Château de Test"));
     await page.getByRole("button", { name: "Contexte de la visite" }).click();
     await page.waitForURL((url) => url.search.includes("contexte-visite"));
@@ -258,8 +261,7 @@ test.describe("Constat validation flow", () => {
     await page.getByRole("button", { name: "Couverture" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
-    await dialog.getByRole("radio", { name: "Bon" }).check({ force: true });
-    await dialog.getByRole("radio", { name: "50%" }).check({ force: true });
+    await dialog.getByRole("radio", { name: "Léger" }).check({ force: true });
     await dialog.locator("textarea").fill("Bon état général.");
     await dialog.getByRole("button", { name: "Valider" }).click();
     await dialog.waitFor({ state: "hidden" });
@@ -267,9 +269,10 @@ test.describe("Constat validation flow", () => {
     await page.waitForURL((url) => url.search.includes("constat-general"));
 
     await page.getByRole("radio", { name: "Bon" }).first().check({ force: true });
-    await page.getByRole("radio", { name: "50%" }).first().check({ force: true });
+    if (await page.getByRole("radio", { name: "50%" }).first().isVisible())
+      await page.getByRole("radio", { name: "50%" }).first().check({ force: true });
     await page.getByRole("button", { name: "Finaliser le constat" }).click();
-    await page.waitForURL((url) => url.pathname.includes("/pdf") && url.search.includes("mode=view"));
+    await waitForPdfPreview(page);
 
     await page.getByRole("button", { name: "Continuer" }).click();
     await page.waitForURL((url) => url.search.includes("mode=send"));
@@ -369,10 +372,9 @@ test.describe("Constat validation flow", () => {
 
       // ...but acting on it again (accept or decline) is rejected: the WHERE status='pending'
       // clause finds nothing, so it's treated the same as an unknown token.
-      const acceptResp = await request.post(
-        `http://127.0.0.1:${backendPort}/api/constat-validation/${token}/accept`,
-        { data: {} },
-      );
+      const acceptResp = await request.post(`http://127.0.0.1:${backendPort}/api/constat-validation/${token}/accept`, {
+        data: {},
+      });
       expect(acceptResp.status()).toBe(404);
 
       const declineResp = await request.post(
@@ -380,6 +382,42 @@ test.describe("Constat validation flow", () => {
         { data: { comment: "trying again" } },
       );
       expect(declineResp.status()).toBe(404);
+    } finally {
+      await db.deleteFrom("constat_validation").where("token", "=", token).execute();
+    }
+  });
+
+  test("a declined validation link shows the decision and its date, without the constat", async ({ page, request }) => {
+    const token = "decided-test-" + v4();
+    await db
+      .insertInto("constat_validation")
+      .values({
+        id: v4(),
+        state_report_id: null,
+        token,
+        token_expires_at: new Date(Date.now() - 24 * 3600 * 1000).toISOString(),
+        validator_email: validatorEmail,
+        status: "declined",
+        comment: "commentaire du valideur",
+        recipients: "someone@example.com",
+        pdf_path: "dummy/does-not-matter.pdf",
+        created_at: "2026-03-10T09:00:00.000Z",
+        decided_at: "2026-03-12T10:00:00.000Z",
+      })
+      .execute();
+
+    try {
+      // even once the 7 days are over, the decision is shown rather than "expired"
+      const info = await (await request.get(`http://127.0.0.1:${backendPort}/api/constat-validation/${token}`)).json();
+      expect(info).toEqual({ status: "declined", decidedAt: "2026-03-12T10:00:00.000Z" });
+      expect((await request.get(`http://127.0.0.1:${backendPort}/api/constat-validation/${token}/pdf`)).status()).toBe(
+        410,
+      );
+
+      await page.goto(`./constat-validation/${token}`);
+      await expect(page.getByText("Ce constat a déjà été refusé le 12/03/2026.")).toBeVisible();
+      await expect(page.getByText("commentaire du valideur")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Télécharger le document" })).toHaveCount(0);
     } finally {
       await db.deleteFrom("constat_validation").where("token", "=", token).execute();
     }

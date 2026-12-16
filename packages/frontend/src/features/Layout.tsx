@@ -14,11 +14,13 @@ import { useStatus } from "@powersync/react";
 import { Header } from "#components/MUIDsfr.tsx";
 import { menuActor } from "./menu/menuMachine";
 import { useServiceType } from "./useServiceType";
+import { RejectedWritesBanner } from "./sync/RejectedWritesBanner";
 
 export const Layout = ({ children }: PropsWithChildren) => {
   const location = useLocation();
-  const noProvider = ["/connexion", "/inscription"].includes(location.pathname);
+  const noProvider = ["/connexion", "/inscription", "/auth-callback"].includes(location.pathname);
   const shouldFooterTakeFullheight = location.pathname.startsWith("/constat/");
+  const isLoggedIn = useIsLoggedIn();
 
   return (
     <Box display="flex" position="relative" flexDirection={"column"} height="100vh" sx={{ overflowX: "hidden" }}>
@@ -30,6 +32,7 @@ export const Layout = ({ children }: PropsWithChildren) => {
         ]}
       />
       <AppHeader noProvider={noProvider} />
+      {isLoggedIn ? <RejectedWritesBanner /> : null}
       <Box component="main" id="content" flex={shouldFooterTakeFullheight ? undefined : "1"}>
         {children}
       </Box>
@@ -103,6 +106,11 @@ const AppFooter = () => {
         </div>
         <div className="fr-footer__bottom">
           <ul className="fr-footer__bottom-list">
+            <li className="fr-footer__bottom-item">
+              <Link to="/plan-du-site" className="fr-footer__bottom-link">
+                Plan du site
+              </Link>
+            </li>
             <li className="fr-footer__bottom-item">
               <Link to="/accessibilite" className="fr-footer__bottom-link">
                 Accessibilité: non conforme

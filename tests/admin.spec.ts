@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { mockUsers, mockServices, signup, login } from "./utils";
+import { mockUsers, mockServices, signup, login, apiSignIn } from "./utils";
 import { resetDatabase } from "./setup";
 import { db } from "../packages/backend/src/db/db";
 
@@ -27,21 +27,8 @@ test.describe("Admin whitelist", () => {
     // Upgrade to admin role
     await db.updateTable("internal_user").set({ role: "admin" }).where("email", "=", mockUsers[0].email).execute();
     // Obtain admin token for API tests
-    const resp = await fetch(`${BACKEND_URL}/api/login-user`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: mockUsers[0].email, password: mockUsers[0].password }),
-    });
-    const data = (await resp.json()) as { accessToken: string };
-    adminToken = data.accessToken;
-
-    const resp2 = await fetch(`${BACKEND_URL}/api/login-user`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: mockUsers[1].email, password: mockUsers[1].password }),
-    });
-    const data2 = (await resp2.json()) as { accessToken: string };
-    nonAdminToken = data2.accessToken;
+    adminToken = (await apiSignIn(mockUsers[0])).accessToken;
+    nonAdminToken = (await apiSignIn(mockUsers[1])).accessToken;
   });
 
   // ---------------------------------------------------------------------------
@@ -137,7 +124,13 @@ test.describe("Admin whitelist", () => {
 
     expect(resp.ok()).toBe(true);
     const data = await resp.json();
-    expect(data.email).toBe(mockUsers[0].email);
+    // the profile schema has no email: check it is the admin's own user row
+    const adminUser = await db
+      .selectFrom("user")
+      .where("email", "=", mockUsers[0].email)
+      .select("id")
+      .executeTakeFirstOrThrow();
+    expect(data.id).toBe(adminUser.id);
   });
 
   test("GET /api/admin/whitelist/export returns whitelist rows as JSON", async ({ request }) => {
@@ -176,12 +169,13 @@ test.describe("Admin whitelist", () => {
 
     expect(resp.ok()).toBe(true);
     const data = await resp.json();
-    expect(data.data.map((u: { email: string }) => u.email)).toEqual([mockUsers[1].email]);
+    expect(data.users.map((u: { email: string }) => u.email)).toEqual([mockUsers[1].email]);
   });
 
   test("admin routes return 403 for an authenticated non-admin user", async ({ request }) => {
     for (const req of [
-      () => request.get(`${BACKEND_URL}/api/admin/whitelist`, { headers: { Authorization: `Bearer ${nonAdminToken}` } }),
+      () =>
+        request.get(`${BACKEND_URL}/api/admin/whitelist`, { headers: { Authorization: `Bearer ${nonAdminToken}` } }),
       () => request.get(`${BACKEND_URL}/api/admin/users`, { headers: { Authorization: `Bearer ${nonAdminToken}` } }),
       () => request.get(`${BACKEND_URL}/api/admin/me`, { headers: { Authorization: `Bearer ${nonAdminToken}` } }),
     ]) {
@@ -203,8 +197,8 @@ test.describe("Admin whitelist", () => {
     await page.goto("./admin");
 
     // Page should show the admin heading
-    await page.waitForSelector("h1");
-    await expect(page.locator("h1")).toContainText("Administration");
+    await page.getByRole("heading", { name: "Administration", level: 1 }).waitFor();
+    await expect(page.getByRole("heading", { name: "Administration", level: 1 })).toBeVisible();
 
     // The existing whitelisted emails should be visible
     await expect(page.locator("#whitelist-table > table")).toContainText(mockUsers[0].email);
@@ -233,8 +227,8 @@ test.describe("Admin whitelist", () => {
       tabpanelSelector: "#tabpanel-whitelist",
       countBefore: async () =>
         Number(
-          (await db.selectFrom("whitelist").select(db.fn.countAll<number>().as("count")).executeTakeFirst())
-            ?.count ?? 0,
+          (await db.selectFrom("whitelist").select(db.fn.countAll<number>().as("count")).executeTakeFirst())?.count ??
+            0,
         ),
       seed: async () => {
         const extraEmails = Array.from({ length: 22 }, (_, i) => `wl-pagination-${i + 1}@test.com`);
@@ -314,10 +308,11 @@ test.describe("Admin whitelist", () => {
         await login({ page, user: mockUsers[0] });
 
         await page.goto("./admin");
-        await page.waitForSelector("h1");
+        await page.getByRole("heading", { name: "Administration", level: 1 }).waitFor();
 
         if (scenario.tab) {
-          await page.getByRole("button", { name: scenario.tab }).click();
+          // exact: the "Liste d'utilisateurs autorisés" tab also contains "utilisateurs"
+          await page.getByRole("tab", { name: scenario.tab, exact: true }).click();
         }
 
         // Page 1 should have exactly 20 rows
@@ -326,11 +321,12 @@ test.describe("Admin whitelist", () => {
         // Pagination nav should be visible
         await expect(page.locator(`${scenario.tabpanelSelector} nav.fr-pagination`)).toBeVisible();
 
-        // Click page 2
-        await page.locator(`${scenario.tabpanelSelector} button[title='Page 2']`).click();
-
-        // Page 2 should show the remaining rows
-        await expect(page.locator(scenario.tableSelector)).toHaveCount(page2Count, { timeout: 5000 });
+        // Click page 2; page 2 should show the remaining rows. A click landing before the table has finished
+        // loading is ignored, so click again until page 2 shows.
+        await expect(async () => {
+          await page.locator(`${scenario.tabpanelSelector} button[title='Page 2']`).click();
+          await expect(page.locator(scenario.tableSelector)).toHaveCount(page2Count, { timeout: 3000 });
+        }).toPass({ timeout: 20_000 });
       } finally {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         await (scenario.cleanup as any)(seeded);

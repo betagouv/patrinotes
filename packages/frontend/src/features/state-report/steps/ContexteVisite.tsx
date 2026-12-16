@@ -1,4 +1,5 @@
 import { Box, BoxProps, Stack, Typography } from "@mui/material";
+import { StepTitle } from "./StepTitle";
 import { useIsStateReportDisabled, useStateReportFormContext } from "../utils";
 import { Alert, Input } from "#components/MUIDsfr.tsx";
 import { InputGroup } from "#components/InputGroup.tsx";
@@ -32,21 +33,7 @@ export const ContexteVisite = () => {
         },
       }}
     >
-      <Typography
-        display={{
-          xs: "none",
-          lg: "block",
-        }}
-        fontSize="16px !important"
-        variant="h3"
-        fontWeight="500"
-        pt="0 !important"
-        component="h3"
-        mb="40px"
-        color={fr.colors.decisions.text.actionHigh.blueFrance.default}
-      >
-        Contexte de la visite
-      </Typography>
+      <StepTitle>Contexte de la visite</StepTitle>
       <EditDisabled />
       <MandatoryFieldReminder />
 
@@ -61,7 +48,6 @@ export const ContexteVisite = () => {
         }}
         label="Détails de la visite"
       />
-      <BilanQuinquennalRadioButtons isDisabled={isDisabled} />
 
       <Divider mb="16px" />
       <DateInput
@@ -265,32 +251,6 @@ const NatureVisiteRadioButtons = ({ isDisabled }: { isDisabled: boolean }) => {
         />
       ) : null}
     </Stack>
-  );
-};
-
-const BilanQuinquennalRadioButtons = ({ isDisabled }: { isDisabled: boolean }) => {
-  const form = useStateReportFormContext();
-  const value = useWatch({ control: form.control, name: "bilan_quinquennal" });
-  const nature = useWatch({ control: form.control, name: "nature_visite" });
-
-  const options = ["Oui", "Non"].map((label) => ({
-    label,
-    nativeInputProps: {
-      checked: value === label,
-      onChange: () => form.setValue("bilan_quinquennal", label),
-    },
-  }));
-
-  if (nature !== "Partielle (préciser)") {
-    return null;
-  }
-
-  return (
-    <RadioButtons
-      disabled={isDisabled}
-      legend="Ce constat doit-il être pris en compte pour le bilan quinquennal de l'édifice ?"
-      options={options}
-    />
   );
 };
 
