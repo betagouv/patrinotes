@@ -42,9 +42,66 @@ export const htmlToText = (html: string) =>
     .replace(/ *\n */g, "\n")
     .trim();
 
-const firstMatch = (html: string, regex: RegExp) => {
-  const match = html.match(regex);
-  return match?.[1] ? htmlToText(match[1]).replace(/\s+/g, " ").trim() : "";
+const toLine = (html: string) => htmlToText(html).replace(/\s+/g, " ").trim();
+
+// Les extractions ci-dessous parcourent le HTML à la main plutôt qu'avec une regex du type
+// `label\s*:\s*([\s\S]*?)<\/b>` : sur un HTML saisi par l'utilisateur, ces regex ont un coût
+// polynomial (ReDoS). Chaque recherche ne fait ici qu'une passe linéaire.
+
+/** Première occurrence de `pattern` (insensible à la casse) à partir de `from`. */
+const findFrom = (text: string, pattern: RegExp, from: number) => {
+  const regex = new RegExp(pattern.source, "gi");
+  regex.lastIndex = from;
+  return regex.exec(text);
+};
+
+const skipSpaces = (text: string, from: number) => {
+  let i = from;
+  while (i < text.length && /\s/.test(text[i]!)) i++;
+  return i;
+};
+
+/** Texte entre « label : » et `end`, pour la première occurrence du libellé suivie de « : ». */
+const labelledValue = (html: string, label: RegExp, end: RegExp) => {
+  for (const match of html.matchAll(new RegExp(label.source, "gi"))) {
+    const colon = skipSpaces(html, match.index + match[0].length);
+    if (html[colon] !== ":") continue;
+    const close = findFrom(html, end, colon + 1);
+    return close ? toLine(html.slice(colon + 1, close.index)) : "";
+  }
+  return "";
+};
+
+const BOLD_OPEN = /^<(?:b|strong)>$/i;
+const BOLD_CLOSE = /<\/(?:b|strong)>/;
+
+/** Rédacteur du constat : texte en gras qui suit « Constat dressé par », après d'éventuelles balises. */
+const stateReportRedacteur = (html: string) => {
+  for (const match of html.matchAll(/Constat dressé par/gi)) {
+    let i = skipSpaces(html, match.index + match[0].length);
+    let contentStart = -1;
+    // Suite de balises séparées par des espaces : on retient la dernière balise <b> ou <strong>.
+    while (html[i] === "<") {
+      const tagEnd = html.indexOf(">", i + 1);
+      if (tagEnd === -1 || tagEnd === i + 1) break;
+      if (BOLD_OPEN.test(html.slice(i, tagEnd + 1))) contentStart = tagEnd + 1;
+      i = skipSpaces(html, tagEnd + 1);
+    }
+    if (contentStart === -1) continue;
+    const close = findFrom(html, BOLD_CLOSE, contentStart);
+    return close ? toLine(html.slice(contentStart, close.index)) : "";
+  }
+  return "";
+};
+
+/** Contenu du premier <h1>. */
+const firstH1 = (html: string) => {
+  const open = html.search(/<h1/i);
+  if (open === -1) return "";
+  const tagEnd = html.indexOf(">", open);
+  if (tagEnd === -1) return "";
+  const close = findFrom(html, /<\/h1>/, tagEnd + 1);
+  return close ? html.slice(tagEnd + 1, close.index) : "";
 };
 
 const joinAuthor = (redacteur: string, serviceName?: string | null) =>
@@ -57,7 +114,7 @@ export const getStateReportPdfMetadata = (
   overrides: PdfMetadataOverrides = {},
 ): PdfMetadata => {
   // h1 : « Constat d'état du monument historique<br/><b>Édifice</b> »
-  const h1 = htmlString.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i)?.[1] ?? "";
+  const h1 = firstH1(htmlString);
   const h1Lines = htmlToText(h1)
     .split("\n")
     .map((line) => line.trim())
@@ -65,10 +122,7 @@ export const getStateReportPdfMetadata = (
   const edifice = h1Lines.length > 1 ? h1Lines.slice(1).join(" ") : "";
   const title = overrides.title || (edifice ? `Constat d'état – ${edifice}` : "Constat d'état");
 
-  const redacteur = firstMatch(
-    htmlString,
-    /Constat dressé par\s*(?:<[^>]+>\s*)*<(?:b|strong)>([\s\S]*?)<\/(?:b|strong)>/i,
-  );
+  const redacteur = stateReportRedacteur(htmlString);
 
   return {
     title,
@@ -88,9 +142,9 @@ export const getReportPdfMetadata = (
   service: { name?: string | null } | undefined,
   overrides: PdfMetadataOverrides = {},
 ): PdfMetadata => {
-  const objet = firstMatch(htmlString, /Objet de la demande\s*:\s*([\s\S]*?)<\/(?:strong|b|p)>/i);
-  const demandeur = firstMatch(htmlString, /Demandeur\s*:\s*([\s\S]*?)<br\s*\/?>/i);
-  const redacteur = firstMatch(htmlString, /Votre interlocuteur\s*:\s*([\s\S]*?)<\/(?:strong|b)>/i);
+  const objet = labelledValue(htmlString, /Objet de la demande/, /<\/(?:strong|b|p)>/);
+  const demandeur = labelledValue(htmlString, /Demandeur/, /<br\s*\/?>/);
+  const redacteur = labelledValue(htmlString, /Votre interlocuteur/, BOLD_CLOSE);
 
   const title =
     overrides.title || (objet ? `Compte-rendu – ${objet}` : demandeur ? `Compte-rendu – ${demandeur}` : "Compte-rendu");

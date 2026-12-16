@@ -115,7 +115,7 @@ export function cleanString(str: string): string {
     .replace(/\s+/g, "-") // Replace spaces with hyphens
     .replace(/[^\w-]/g, "") // Remove special characters (keep letters, numbers, hyphens)
     .replace(/-+/g, "-") // Replace multiple hyphens with single hyphen
-    .replace(/^-+|-+$/g, ""); // Remove leading/trailing hyphens
+    .replace(/^-|-$/g, ""); // Remove leading/trailing hyphen (already collapsed above)
 }
 
 export const OBJETS_MOBILIERS_SECTION = "Objets et mobiliers";

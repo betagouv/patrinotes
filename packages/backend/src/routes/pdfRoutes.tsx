@@ -432,7 +432,7 @@ export const pdfPlugin: FastifyPluginAsyncTypebox = async (fastify, _) => {
           if (sent) debug(`Alert email sent for alert ${alert.id} to ${getAlertRecipients(alert).length} recipient(s)`);
         } catch (alertError) {
           sentry?.captureException(alertError, { extra: { alertId: alert.id } });
-          console.error(`Failed to send alert email for alert ${alert.id}:`, alertError);
+          console.error("Failed to send alert email:", alertError);
           reportIdsWithFailedAlert.add(alertStateReport.id);
         }
       }

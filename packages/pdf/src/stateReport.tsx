@@ -24,6 +24,7 @@ import {
   getIsSectionVisited,
   processHtml,
   getStateReportTitle,
+  cleanString,
 } from "./utils";
 import { MarianneHeader } from "./components/MarianneHeader";
 import { Pagination } from "./components/Pagination";
@@ -561,18 +562,6 @@ export const getGroupedStateReportMailName = (
   if (stateReports.length <= 1) return getStateReportMailName(stateReports[0] ?? {});
   return getStateReportMailName({ titre_edifice: stateReports[0]!.titre_edifice, up_intitule: null });
 };
-
-function cleanString(str: string): string {
-  return str
-    .normalize("NFD") // Decompose accented characters
-    .replace(/[\u0300-\u036f]/g, "") // Remove accent marks
-    .toLowerCase() // Convert to lowercase
-    .trim() // Remove leading/trailing spaces
-    .replace(/\s+/g, "-") // Replace spaces with hyphens
-    .replace(/[^\w-]/g, "") // Remove special characters (keep letters, numbers, hyphens)
-    .replace(/-+/g, "-") // Replace multiple hyphens with single hyphen
-    .replace(/^-+|-+$/g, ""); // Remove leading/trailing hyphens
-}
 
 export const alertSectionStaticData = [
   { title: EDIFICE_EN_PERIL_SECTION, services: ["CRMH"] },
