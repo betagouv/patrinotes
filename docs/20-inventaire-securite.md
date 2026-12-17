@@ -47,7 +47,7 @@ Durées de conservation annoncées et état de leur mise en œuvre : [05](05-aut
 
 | Élément | Production | Préproduction | Remarques |
 | --- | --- | --- | --- |
-| Serveur | VPS `cr-vif` chez Scalingo (8 vCPU, 31 Go de RAM, 915 Go de disque) | Même serveur | Un seul serveur pour tous les environnements |
+| Serveur | VPS `cr-vif` chez Scaleway (8 vCPU, 31 Go de RAM, 915 Go de disque) | Même serveur | Un seul serveur pour tous les environnements |
 | Orchestration | Coolify 4.4.7, reverse proxy Traefik 3.1 | idem | Configuration non versionnée ([10](10-infrastructure-et-deploiement.md) § 6.0) |
 | Domaines | `app.`, `api.`, `sync.`, `auth.patrinotes.beta.gouv.fr` | `patrinotes.incubateur.net`, `api.` et `sync.patrinotes.incubateur.net` | DNS chez OVH |
 | Branche et images | `main` → `ghcr.io/betagouv/patrinotes-main:*` | `development` → `patrinotes-development:*` | `main.yml` publie aussi `staging` et `compte-rendu-vif` (abandonnée, à retirer) |
@@ -95,8 +95,7 @@ Les agents utilisent leurs appareils professionnels (ordinateur, tablette, tél�
 | Prestataire ou fournisseur | Prestation |
 | --- | --- |
 | Équipe produit beta.gouv (titulaires du marché « Réalisation de services publics numériques en mode produit », DINUM) | Développement, déploiement, exploitation |
-| Scalingo | VPS `cr-vif` (hébergement du serveur) |
-| Scaleway | Stockage objet, courriels transactionnels, stockage des sauvegardes |
+| Scaleway | VPS `cr-vif` (hébergement du serveur), stockage objet, courriels transactionnels, stockage des sauvegardes |
 | OVH | DNS |
 | DINUM / beta.gouv.fr | Sentry, Matomo, ProConnect, incubateur |
 | GitHub (Microsoft) | Code, CI, registre d'images |
