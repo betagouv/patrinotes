@@ -10,7 +10,7 @@ import { pdf } from "@react-pdf/renderer";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { Editor } from "@tiptap/react";
-import { PropsWithChildren, ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { PropsWithChildren, ReactNode, useContext, useEffect, useState } from "react";
 import { FormProvider, useForm, useFormContext, useWatch } from "react-hook-form";
 import { v4 } from "uuid";
 import { api, getErrorMessage } from "../api";
@@ -678,7 +678,6 @@ export const WithReport = ({
       htmlString={editor?.getHTML() ?? ""}
       images={{ marianne: "/marianne.png", marianneFooter: "/marianne_footer.png" }}
       pictures={report.pictures}
-      fileName={getPdfFileName(report.title)}
     />
   );
 
@@ -699,24 +698,7 @@ export const WithReport = ({
   );
 };
 
-const getPdfFileName = (title?: string | null) => {
-  const slug = (title ?? "")
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .toLowerCase();
-  return `compte-rendu${slug ? `-${slug}` : ""}.pdf`;
-};
-
-const formatFileSize = (bytes: number) =>
-  bytes < 1024 * 1024
-    ? `${Math.max(1, Math.round(bytes / 1024))} ko`
-    : `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} Mo`;
-
-const PDF_DOWNLOAD_LINK_ID = "report-pdf-download";
-
-const View = ({ fileName, ...props }: ReportPDFDocumentProps & { fileName: string }) => {
+const View = (props: ReportPDFDocumentProps) => {
   const query = useQuery({
     queryKey: ["report-pdf", props.htmlString, (props.pictures ?? []).map((p) => p.url)],
     queryFn: async () => {
@@ -728,10 +710,6 @@ const View = ({ fileName, ...props }: ReportPDFDocumentProps & { fileName: strin
     enabled: !!props.htmlString,
   });
 
-  // Lien de téléchargement : alternative accessible à l'aperçu, dont les pages sont des images (canvas).
-  const blobUrl = useMemo(() => (query.data ? URL.createObjectURL(query.data) : undefined), [query.data]);
-  useEffect(() => () => (blobUrl ? URL.revokeObjectURL(blobUrl) : undefined), [blobUrl]);
-
   if (query.isLoading)
     return (
       <Center height="100%">
@@ -741,19 +719,7 @@ const View = ({ fileName, ...props }: ReportPDFDocumentProps & { fileName: strin
 
   return (
     <Box px="16px">
-      {blobUrl && query.data ? (
-        <Box mb="16px">
-          <a id={PDF_DOWNLOAD_LINK_ID} className="fr-link fr-link--download" href={blobUrl} download={fileName}>
-            Télécharger le compte-rendu
-            <span className="fr-link__detail">PDF – {formatFileSize(query.data.size)}</span>
-          </a>
-        </Box>
-      ) : null}
-      <PDFViewerPaginated
-        blob={query.data as Blob}
-        ariaLabel="Aperçu du compte-rendu"
-        describedBy={blobUrl ? PDF_DOWNLOAD_LINK_ID : undefined}
-      />
+      <PDFViewerPaginated blob={query.data as Blob} ariaLabel="Aperçu du compte-rendu" />
     </Box>
   );
 };
