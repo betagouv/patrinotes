@@ -33,6 +33,7 @@ Ce dossier décrit l'architecture technique du service tel qu'il est dans le dé
 | 17 | [Glossaire](17-glossaire.md) | Termes métier et techniques | Tous |
 | 18 | [Questions ouvertes](18-questions-ouvertes.md) | Points à confirmer avant la bascule | **Équipe, ministère** |
 | 19 | [Questions pour le ministère](19-questions-pour-le-ministere.md) | Questions à poser au ministère pour préparer le transfert | **Ministère** |
+| 20 | [Inventaire de sécurité](20-inventaire-securite.md) | Services et données à protéger, équipements et applicatifs, prestataires et fournisseurs (mesures #0001, #0002, #0016) | **Sécurité, équipe** |
 
 ## Parcours de lecture conseillés
 
