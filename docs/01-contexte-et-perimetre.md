@@ -190,7 +190,7 @@ Les pages légales sont **intégrées au code** de l'application (pas de CMS), d
 | --- | --- |
 | Accessibilité | **« Non conforme »** au RGAA 4 faute d'audit. Conçue avec le DSFR. Déclaration établie le 17/02/2026, mise à jour le 16/09/2026 |
 | Mentions légales | Éditeur : ministère de la Culture. Directrice de la publication : la ministre de la Culture (nom écrit en dur). **Hébergeur déclaré : OVH (Roubaix)** |
-| Politique de confidentialité | Responsable de traitement : DGPA. Base légale : mission d'intérêt public (RGPD 6-1 e), arrêté du 25 août 2025. Durées de conservation : compte et CR 2 ans après la dernière connexion, contact 6 mois, traces 1 an (LCEN). Sous-traitants déclarés : **OVH** (hébergement) et **Brevo** (lettre d'information). Matomo en mode exempté |
+| Politique de confidentialité | Responsable de traitement : DGPA. Base légale : mission d'intérêt public (RGPD 6-1 e), arrêté du 25 août 2025. Durées de conservation : compte 2 ans après la dernière connexion (préavis par courriel 30 jours avant), documents non bornés, contact 6 mois, traces 1 an (LCEN). Sous-traitants déclarés : **OVH** (hébergement) et **Brevo** (lettre d'information). Matomo en mode exempté |
 | CGU | Mise à jour du 01/02/2026. Comptes soumis à validation. Rappel : ne pas saisir de données sensibles dans les champs libres ; l'agent informe les personnes dont il saisit les données (propriétaires, demandeurs) |
 
 > Écarts à traiter avant transfert ou homologation :

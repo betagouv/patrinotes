@@ -126,6 +126,26 @@ export const sendMagicLinkMail = ({ email, link, code }: { email: string; link: 
   });
 };
 
+/** Notice before the account of an inactive agent is deleted (features/accountRetention.ts). */
+export const sendInactivityWarningMail = ({ email, deletionDate }: { email: string; deletionDate: Date }) => {
+  const date = format(deletionDate, "dd/MM/yyyy");
+  const { html, attachments } = wrapWithDsfrMail({
+    title: "Votre compte Patrinotes va être supprimé",
+    content: `<p>Bonjour,</p>
+<p>Vous ne vous êtes pas connecté à Patrinotes depuis presque 2 ans. Conformément à notre politique de confidentialité, votre compte sera supprimé le ${escapeHtml(date)}.</p>
+<p>Pour le conserver, il vous suffit de vous connecter avant cette date :</p>
+<p><a href="${escapeHtml(ENV.FRONTEND_URL)}">Se connecter à Patrinotes</a></p>
+<p>Les comptes-rendus et constats que vous avez rédigés restent à la disposition de votre service.</p>`,
+  });
+  return transporter.sendMail({
+    from: ENV.EMAIL_EMITTER,
+    to: email,
+    subject: `Patrinotes - Votre compte sera supprimé le ${date}`,
+    html,
+    attachments,
+  });
+};
+
 export const sendValidationRequestMail = ({
   validatorEmail,
   stateReport,

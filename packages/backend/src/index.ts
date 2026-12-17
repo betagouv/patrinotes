@@ -7,6 +7,7 @@ import { makeDebug } from "./features/debug";
 import { initPopImmeubles, initPopObjets } from "./features/data/pop";
 import { db } from "./db/db";
 import { startAlertDeliveryJob } from "./features/alertDelivery";
+import { startDataRetentionJob } from "./features/dataRetention";
 
 const debug = makeDebug("index");
 
@@ -32,9 +33,12 @@ const start = async () => {
   // retries of alert emails (constat alerts that failed, fiche alerts not sent by their author's browser);
   // off in end-to-end tests, which check the emails sent at each step
   const stopAlertDelivery = isTest ? () => {} : startAlertDeliveryJob();
+  // RGPD retention periods: accounts not signed in for 2 years (after a notice), traces older than a year
+  const stopDataRetention = isTest ? () => {} : startDataRetentionJob();
 
   onHmr(async () => {
     stopAlertDelivery();
+    stopDataRetention();
     await fastifyInstance.close();
   });
 };

@@ -47,6 +47,17 @@ const issueTokens = async ({
   };
 };
 
+/**
+ * "Dernière connexion" of the privacy policy, which starts the retention period of the account: a sign-in, or a
+ * session refresh (an agent working every day keeps the same session for months). Cancels a pending deletion notice.
+ */
+const recordLogin = (userId: string) =>
+  db
+    .updateTable("user")
+    .set({ last_login_at: new Date().toISOString(), inactivity_warning_sent_at: null })
+    .where("id", "=", userId)
+    .execute();
+
 export const createSession = async ({
   user,
   provider,
@@ -70,6 +81,8 @@ export const createSession = async ({
       expires_at: nextExpiry(),
     })
     .execute();
+
+  await recordLogin(user.id);
 
   debug("session created", sessionId, provider, user.id);
   return issueTokens({ sessionId, secret, user });
@@ -139,6 +152,8 @@ export const refreshSession = async (refreshToken: string) => {
       .executeTakeFirst();
 
     if (Number(updated.numUpdatedRows) === 0) continue; // rotated concurrently, read again
+
+    await recordLogin(session.user_id);
 
     return {
       userId: session.user_id,

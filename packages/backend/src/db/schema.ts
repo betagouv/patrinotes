@@ -19,6 +19,10 @@ export const user = pgTable(
     serviceId: text("service_id").notNull(),
     email: varchar({ length: 255 }).notNull(),
     job: text(),
+    // RGPD retention (features/accountRetention.ts): sign-in or session refresh. Not synced to clients.
+    lastLoginAt: timestamp("last_login_at", { mode: "string", withTimezone: true }).notNull().defaultNow(),
+    // notice emailed before the account of an inactive agent is deleted; reset when they sign in again
+    inactivityWarningSentAt: timestamp("inactivity_warning_sent_at", { mode: "string", withTimezone: true }),
   },
   (table) => [
     foreignKey({
@@ -641,7 +645,8 @@ export const constatPdfDownload = pgTable(
   "constat_pdf_download",
   {
     id: text().primaryKey().notNull(),
-    userId: text("user_id").notNull(),
+    // null after a year (features/dataRetention.ts): the row stays for the statistics, without the agent
+    userId: text("user_id"),
     stateReportId: text("state_report_id").notNull(),
     createdAt: timestamp("created_at", { mode: "string" }).notNull().defaultNow(),
   },

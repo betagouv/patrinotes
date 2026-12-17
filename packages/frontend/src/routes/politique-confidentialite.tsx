@@ -128,8 +128,11 @@ const PolitiqueConfidentialite = () => {
           </TableHead>
           <TableBody>
             <TableRow>
-              <TableCell>Données relatives au compte utilisateur et aux comptes-rendus</TableCell>
-              <TableCell>2 ans à partir de la dernière connexion</TableCell>
+              <TableCell>Données relatives au compte utilisateur</TableCell>
+              <TableCell>
+                2 ans à partir de la dernière connexion. Un courriel vous prévient 30 jours avant la suppression du
+                compte.
+              </TableCell>
             </TableRow>
             <TableRow>
               <TableCell>Données relatives aux demandes de contact</TableCell>

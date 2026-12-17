@@ -337,6 +337,13 @@
       "when": 1796820792114,
       "tag": "0047_auth_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797533300608,
+      "tag": "0048_data_retention",
+      "breakpoints": true
     }
   ]
 }
