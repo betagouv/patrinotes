@@ -92,14 +92,16 @@ Les agents utilisent leurs appareils professionnels (ordinateur, tablette, tél�
 
 ## 3. Prestataires et fournisseurs (#0016)
 
-| Prestataire ou fournisseur | Prestation |
-| --- | --- |
-| Équipe produit beta.gouv (titulaires du marché « Réalisation de services publics numériques en mode produit », DINUM) | Développement, déploiement, exploitation |
-| Scaleway | VPS `cr-vif` (hébergement du serveur), stockage objet, courriels transactionnels, stockage des sauvegardes |
-| OVH | DNS |
-| DINUM / beta.gouv.fr | Sentry, Matomo, ProConnect, incubateur |
-| GitHub (Microsoft) | Code, CI, registre d'images |
-| IGN (Géoplateforme) | Fonds de carte, cadastre, géocodage |
-| Ministère de la Culture (DGPA, Dataspace) | Commanditaire ; données POP, API Agrégée |
+| Prestataire ou fournisseur | Prestation | Coordonnées | Support et signalement d'incident |
+| --- | --- | --- | --- |
+| Équipe produit beta.gouv (titulaires du marché « Réalisation de services publics numériques en mode produit », DINUM) | Développement, déploiement, exploitation | Voir DINUM / beta.gouv.fr | `contact@patrinotes.beta.gouv.fr` ; vulnérabilités : [SECURITY.md](../SECURITY.md) |
+| Scaleway SAS (SIREN 433 115 904 RCS Paris) | VPS `cr-vif` (hébergement du serveur), stockage objet, courriels transactionnels, stockage des sauvegardes | 8, rue de la Ville-l'Évêque, 75008 Paris | Assistance technique 24 h/24 par ticket depuis la console Scaleway ; abus : <https://abuse.scaleway.com> |
+| OVH SAS (RCS Lille Métropole 424 761 419) | DNS | 2, rue Kellermann, 59100 Roubaix | Support par ticket depuis l'espace client OVHcloud ; abus : `abuse@ovh.net` |
+| DINUM / beta.gouv.fr (incubateur des services numériques) | Sentry, Matomo, ProConnect, incubateur | 20, avenue de Ségur, 75007 Paris ; tél. 01 71 21 11 33 | `contact@beta.gouv.fr` ; ProConnect : <https://proconnect.crisp.help/fr/> |
+| GitHub B.V. (filiale de GitHub, Inc., Microsoft) | Code, CI, registre d'images | Prins Bernhardplein 200, 1097 JB Amsterdam, Pays-Bas ; GitHub, Inc. : 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, États-Unis | <https://support.github.com> ; données personnelles : `privacy@github.com`, DPO : `dpo@github.com` |
+| IGN (Géoplateforme) | Fonds de carte, cadastre, géocodage | 73, avenue de Paris, 94165 Saint-Mandé Cedex ; tél. 01 43 98 80 00 | Formulaire <https://geoservices.ign.fr/contact> ; `geoplateforme@ign.fr` |
+| Ministère de la Culture (DGPA, Dataspace) | Commanditaire ; données POP, API Agrégée | DGPA, 182, rue Saint-Honoré, 75033 Paris Cedex 01 | Formulaire <https://www.culture.gouv.fr/contact> |
+
+Coordonnées relevées sur les mentions légales et pages de contact des prestataires le 17/12/2026.
 
 Contacts en cas d'incident de sécurité : voir [SECURITY.md](../SECURITY.md).
