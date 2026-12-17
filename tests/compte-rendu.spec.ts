@@ -50,8 +50,7 @@ test.describe("Compte-rendu flow", () => {
     await page.getByRole("button", { name: "Créer le CR" }).click();
     await page.waitForURL((url) => url.pathname.startsWith("/pdf/") && url.search.includes("mode=view"));
     await expect(page.getByRole("heading", { level: 1, name: /^Prévisualisation du compte-rendu/ })).toBeVisible();
-    // alternative accessible à l'aperçu (canvas) : lien de téléchargement du PDF
-    await expect(page.getByRole("link", { name: /Télécharger le compte-rendu/ })).toBeVisible({ timeout: 30_000 });
+    await expect(page.locator("[data-test-id=pdf-canvas-1]")).toBeVisible({ timeout: 30_000 });
 
     // ---------------------------------------------------------------------------
     // Step 3: PDF preview — click "Continuer" to go to send mode

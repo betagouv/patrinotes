@@ -42,7 +42,7 @@ test.describe("Déconnexion et écritures non enregistrées", () => {
     await page.getByRole("button", { name: "Déconnexion" }).first().click();
     await expect(
       page.getByText(
-        "Vous êtes hors ligne et des modifications ne sont pas encore envoyées. Reconnectez-vous à Internet avant de vous déconnecter.",
+        "Certaines modifications n’ont pas été enregistrées. Avant de vous déconnecter, rejoignez un réseau internet si vous souhaitez les sauvegarder.",
       ),
     ).toBeVisible();
     await page

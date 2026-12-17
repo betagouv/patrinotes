@@ -99,8 +99,8 @@ export const LogoutDialogs = () => {
         <Box p="16px" width="100%">
           <DialogTitle>Déconnexion impossible</DialogTitle>
           <Box p="8px 24px 24px 24px">
-            Vous êtes hors ligne et des modifications ne sont pas encore envoyées. Reconnectez-vous à Internet avant de
-            vous déconnecter.
+            Certaines modifications n’ont pas été enregistrées. Avant de vous déconnecter, rejoignez un réseau internet
+            si vous souhaitez les sauvegarder.
           </Box>
           <Flex justifyContent="flex-end" gap="16px" px="24px" pb="16px">
             <Button type="button" onClick={() => setState({ step: "idle" })}>
