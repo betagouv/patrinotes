@@ -21,7 +21,7 @@
     "typescript": "^5.4.5"
   },
   "dependencies": {
-    "@react-pdf/renderer": "^4.1.5",
+    "@react-pdf/renderer": "^4.9.2",
     "buffer": "^6.0.3",
     "date-fns": "^3.6.0",
     "linkify-html": "^4.3.2",
