@@ -59,7 +59,7 @@
     "fastify": "^5.12.8",
     "jose": "^5.10.0",
     "kysely": "^0.28.17",
-    "nodemailer": "^10.6.1",
+    "nodemailer": "^10.6.7",
     "ofetch": "^1.4.1",
     "pastable": "^2.2.1",
     "pg": "^8.13.1",
