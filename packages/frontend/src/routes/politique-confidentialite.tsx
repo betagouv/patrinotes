@@ -190,6 +190,32 @@ const PolitiqueConfidentialite = () => {
         Nous nous engageons à vous répondre dans un délai raisonnable qui ne saurait dépasser 1 mois à compter de la
         réception de votre demande.
       </Typography>
+      <Typography variant="body1">
+        Vous pouvez également contacter le délégué à la protection des données du ministère de la Culture via le
+        formulaire dédié :{" "}
+        <a
+          className="fr-link"
+          target="_blank"
+          rel="noreferrer"
+          title="www.culture.gouv.fr - ouvre une nouvelle fenêtre"
+          href="https://www.culture.gouv.fr/contact-protection-des-donnees-personnelles"
+        >
+          https://www.culture.gouv.fr/contact-protection-des-donnees-personnelles
+        </a>
+      </Typography>
+      <Typography variant="body1">
+        Si vous estimez, après nous avoir contactés, que vos droits « Informatique et Libertés » ne sont pas respectés,
+        vous pouvez adresser une réclamation à la Commission nationale de l'informatique et des libertés (CNIL) :{" "}
+        <a
+          className="fr-link"
+          target="_blank"
+          rel="noreferrer"
+          title="www.cnil.fr - ouvre une nouvelle fenêtre"
+          href="https://www.cnil.fr/fr/adresser-une-plainte"
+        >
+          https://www.cnil.fr/fr/adresser-une-plainte
+        </a>
+      </Typography>
 
       <Typography variant="h2">Qui peut avoir accès à vos données ?</Typography>
       <Typography variant="body1">
