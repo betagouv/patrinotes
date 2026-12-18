@@ -44,7 +44,7 @@
     "@aws-sdk/s3-request-presigner": "^3.1175.0",
     "@fastify/cors": "^11.4.3",
     "@fastify/rate-limit": "^11.3.0",
-    "@fastify/swagger": "^9.9.5",
+    "@fastify/swagger": "^9.10.0",
     "@fastify/type-provider-typebox": "^5.2.0",
     "@react-pdf/renderer": "^3.4.2",
     "@sentry/node": "^11.16.0",
