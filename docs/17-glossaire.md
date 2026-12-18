@@ -27,7 +27,7 @@ Termes métier, administratifs et techniques employés dans le code et dans ce d
 | **DREAL** | Direction régionale de l'environnement, de l'aménagement et du logement. Compétente pour les sites classés et inscrits. |
 | **Envoi sous-couvert, validation** (`constat_validation`) | Envoi d'un constat soumis à l'accord préalable d'une personne désignée (le **validateur**), qui n'a pas besoin de compte. |
 | **Fiche MH, fiche UP, fiche objet** | Pages d'un monument, d'une unité patrimoniale ou d'un objet mobilier : informations, constats, alertes, objets, ensemble patrimonial. |
-| **Liste blanche** (`whitelist`) | Adresses e-mail autorisées à créer un compte. |
+| **Liste blanche** (`whitelist`) | Adresses e-mail autorisées à créer un compte et à s'y connecter. |
 | **Localisation (d'une partie visitée)** (`visited_section.localisation_*`) | Extrait de carte annoté (repères numérotés, traits) qui situe une partie de l'édifice dans le constat détaillé. |
 | **MH complexe** | Monument découpé en unités patrimoniales. |
 | **Mérimée** (`pop_immeubles`) | Base nationale des immeubles protégés au titre des monuments historiques. |

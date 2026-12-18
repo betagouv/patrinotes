@@ -46,7 +46,6 @@ quadrantChart
 | SEC-08 | Liens publics de 90 jours, nom du demandeur dans le nom du PDF | Moyen | §2 |
 | SEC-11 | MongoDB sans authentification, pas de rôle de réplication dédié, TLS non activé | Moyen | §2 |
 | SEC-15 | Dictée vocale traitée par Google sur Chrome | Moyen | §2 |
-| SEC-24 | Retrait de la liste blanche sans effet sur le compte | Moyen | §2 |
 | OPS-03 | `vite preview` en production | Moyen | §5 |
 | OPS-07 | Pas de tâche planifiée pour l'import POP, la purge et le compactage | Moyen | §5 |
 | SEC-22 | DMARC en `p=none`, DKIM non vérifié | Moyen | §2 |
@@ -100,7 +99,6 @@ Node 22 LTS, Fastify 5, Sentry 11, nodemailer 10, kysely 0.28, zod 4, MapLibre 6
 | SEC-12 | Pas de CSP sur le frontend (l'API envoie `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` et HSTS). | CSP au serveur du frontend (liste des domaines dans [03](03-frontend-pwa.md) § 13). |
 | SEC-15 | Dictée vocale par Web Speech API : sur Chrome, l'audio part chez Google. | À valider par le ministère (M20) ou à désactiver. |
 | SEC-22 | DMARC en `p=none` sur `patrinotes.beta.gouv.fr` et `compte-rendu-vif.beta.gouv.fr` ; DKIM introuvable publiquement. Un tiers peut usurper l'adresse d'expédition des courriels officiels sans qu'ils soient rejetés. | Relever le sélecteur DKIM de Scaleway TEM, puis passer DMARC en `quarantine` puis `reject`. |
-| SEC-24 | Retirer une adresse de la liste blanche ne désactive pas le compte Keycloak : la personne continue de se connecter. | Désactiver le compte Keycloak en même temps. |
 | SEC-25 | Les compteurs de la limitation de débit sont en mémoire, par processus : un redémarrage les remet à zéro et plusieurs réplicas comptent chacun de leur côté. La limite par IP dépend de `TRUST_PROXY_HOPS` : mal réglé, tous les agents partagent une limite, ou un client choisit son adresse. | Régler `TRUST_PROXY_HOPS` ; stockage partagé (Redis) ou limitation au proxy si plusieurs réplicas. |
 
 ## 3. Intégrité et perte de données
@@ -160,7 +158,7 @@ Inventaire détaillé dans [05](05-authentification-securite.md) et [06](06-mode
 | **Immédiat** | Régler Keycloak (force brute, politique de mot de passe, console d'administration restreinte) ; supprimer les résidus CR VIF et fermer les ports hors Traefik ; tester une restauration de la base | SEC-19, SEC-21, OPS-11 |
 | **Immédiat** | Plafonner `max_slot_wal_keep_size`, supprimer le slot inactif CR VIF ; sauvegarder le bucket hors du compte | OPS-01, OPS-11 |
 | Avant homologation | Keycloak dédié à la préproduction, DMARC en `reject` | SEC-20, SEC-22 |
-| Avant homologation | Désactiver le compte Keycloak au retrait de la liste blanche ; nom de fichier neutre pour le PDF de CR ; décider du moment d'envoi des alertes ; suivre les alertes envoyées avant la synchronisation de leur ligne | SEC-24, SEC-08, DAT-11, DAT-12 |
+| Avant homologation | Nom de fichier neutre pour le PDF de CR ; décider du moment d'envoi des alertes ; suivre les alertes envoyées avant la synchronisation de leur ligne | SEC-08, DAT-11, DAT-12 |
 | Avant homologation | Faire valider par le ministère le changement de service libre et la dictée vocale | SEC-04, SEC-15 |
 | Pendant le transfert | `max_slot_wal_keep_size`, supervision du slot et de `/health/ready`, TLS PostgreSQL, MongoDB authentifié, versions épinglées ; ouverture de l'API Agrégée à la nouvelle adresse de sortie | OPS-01, SEC-11, OPS-10, SEC-07 |
 | Pendant le transfert | Serveur statique pour le frontend avec CSP, migrations séparées du démarrage, images allégées, déploiement par étiquette `-<sha>` avec la configuration PowerSync | OPS-03, OPS-05, OPS-12, SEC-12 |

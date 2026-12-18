@@ -191,7 +191,7 @@ Routes **publiques** : l'authentification repose sur la seule connaissance du je
 | GET | `/api/admin/me` | Admin | Renvoie l'utilisateur courant (sert au frontend à savoir s'il est administrateur) |
 | GET | `/api/admin/whitelist` | Admin | Pagination (`page`, `limit`=20), recherche `ilike`, tri sur 5 colonnes avec `NULLS LAST`. Pour chaque courriel : compte existant (`hasUser`), date du dernier constat créé, date du dernier constat finalisé |
 | POST | `/api/admin/whitelist` | Admin | Ajoute un courriel. 409 s'il existe déjà |
-| DELETE | `/api/admin/whitelist` | Admin | Corps `{email}`. 404 s'il est absent. **Ne supprime ni ne désactive le compte existant** |
+| DELETE | `/api/admin/whitelist` | Admin | Corps `{email}`. 404 s'il est absent. **Désactive le compte existant** (sessions révoquées, plus de connexion) sans le supprimer |
 | GET | `/api/admin/whitelist/export` | Admin | Liste complète (courriel, date) |
 | GET | `/api/admin/users` | Admin | Utilisateurs avec service, département, rôle et date de création ; recherche par nom, courriel, nom de service ou identifiant exact de service |
 | GET | `/api/admin/users/export` | Admin | Même contenu sans pagination |

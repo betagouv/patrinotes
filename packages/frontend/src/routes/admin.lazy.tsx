@@ -137,7 +137,16 @@ const WhitelistPanel = () => {
         iconId="ri-delete-bin-line"
         iconPosition="left"
         size="small"
-        onClick={() => deleteMutation.mutate(email)}
+        onClick={() => {
+          // removing an agent who has an account deactivates it: their sessions end right away
+          if (
+            hasUser &&
+            !window.confirm(`${email} a un compte : il sera désactivé et l'agent déconnecté. Continuer ?`)
+          ) {
+            return;
+          }
+          deleteMutation.mutate(email);
+        }}
         disabled={deleteMutation.isPending && deleteMutation.variables === email}
       >
         {deleteMutation.isPending && deleteMutation.variables === email ? "Suppression..." : "Supprimer"}

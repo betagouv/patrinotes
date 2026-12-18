@@ -7,6 +7,7 @@ import { authenticateAdmin } from "./adminMiddleware";
 import { makeDebug } from "../features/debug";
 import { normalizeEmail } from "../features/email";
 import { erasePersonalData, exportPersonalData } from "../features/personalData";
+import { revokeUserSessions } from "../features/auth/sessions";
 
 const debug = makeDebug("admin");
 
@@ -404,6 +405,9 @@ export const adminPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
       }
 
       await db.deleteFrom("whitelist").where(sql`lower(trim(email))`, "=", email).execute();
+      // the account is deactivated: its sessions end right away (checked on every request)
+      const user = await db.selectFrom("user").select("id").where("email", "=", email).executeTakeFirst();
+      if (user) await revokeUserSessions(user.id);
 
       return { message: "Email supprimé de la liste d'utilisateurs autorisés" };
     },

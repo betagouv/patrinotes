@@ -24,6 +24,7 @@ import {
   isSessionRefreshToken,
   refreshSession,
   revokeSessionByRefreshToken,
+  revokeUserSessions,
   SessionProvider,
 } from "../features/auth/sessions";
 import { makeDebug } from "../features/debug";
@@ -82,8 +83,7 @@ export class AuthService {
   // --- Magic link ---------------------------------------------------------------------------------
 
   async requestMagicLink(email: string) {
-    const existing = await findUserByEmail(email);
-    if (!existing) await assertEmailInWhitelist(email);
+    await assertEmailInWhitelist(email);
 
     await requestMagicLink(email);
     return { message: "Un courriel de connexion vous a été envoyé." };
@@ -164,6 +164,7 @@ export class AuthService {
       const { userId, ...tokens } = await refreshSession(refreshToken);
       const user = await findUserById(userId);
       if (!user) throw new AppError(401, "Session expirée, veuillez vous reconnecter");
+      await assertStillWhitelisted(user);
       return { ...tokens, user };
     }
 
@@ -172,6 +173,7 @@ export class AuthService {
       const email = await redeemLegacyRefreshToken(refreshToken);
       const user = email ? await findUserByEmail(email) : null;
       if (user) {
+        await assertStillWhitelisted(user);
         debug("migrating keycloak session", maskEmail(user.email));
         const tokens = await createSession({ user, provider: "keycloak" });
         return { ...tokens, user };
@@ -213,6 +215,8 @@ export class AuthService {
   // --- helpers -----------------------------------------------------------------------------------
 
   private async loggedIn(user: PopulatedUser, provider: SessionProvider, idToken?: string | null) {
+    // the whitelist controls the access of existing accounts too: removing an agent from it deactivates their account
+    await assertEmailInWhitelist(user.email);
     const tokens = await createSession({ user, provider, idToken });
     return { status: "logged-in" as const, ...tokens, user };
   }
@@ -322,6 +326,17 @@ const assertEmailInWhitelist = async (email: string) => {
       "Votre courriel n'est pas autorisé à accéder à cette application.\nVous pouvez écrire à contact@patrinotes.beta.gouv.fr.",
     );
   }
+};
+
+/**
+ * An agent removed from the whitelist loses access: their sessions are revoked (the admin route does it right away,
+ * this covers a removal made another way) and the next refresh, within the lifetime of an access token, fails.
+ */
+const assertStillWhitelisted = async (user: { id: string; email: string }) => {
+  if (await isEmailWhitelisted(user.email)) return;
+  await revokeUserSessions(user.id);
+  console.warn(`[auth] session ended: email no longer in whitelist: "${maskEmail(user.email)}"`);
+  throw new AppError(401, "Votre courriel n'est plus autorisé à accéder à cette application.");
 };
 
 export const userTSchema = Type.Object({

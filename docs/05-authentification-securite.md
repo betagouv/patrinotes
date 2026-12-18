@@ -4,7 +4,7 @@ Ce document décrit comment Patrinotes authentifie ses utilisateurs, comment les
 
 Il s'adresse à l'équipe sécurité (RSSI, SSI du ministère) et aux équipes d'exploitation chargées du transfert. Les constats viennent de la lecture du code et du relevé de production du 17/11/2026 (lecture seule de Coolify, des bases PostgreSQL et de Keycloak) ; ce qui n'a pas pu être vérifié est signalé « à confirmer ». Les routes citées sont détaillées dans [04 — Backend et API](04-backend-api.md), les risques consolidés dans [16 — Risques et dette technique](16-risques-et-dette-technique.md).
 
-> **Résumé pour un lecteur non technique.** Les agents se connectent avec un courriel et un mot de passe gérés par Keycloak, un logiciel libre de gestion des identités. Seules les adresses inscrites sur une **liste blanche** peuvent créer un compte. Chaque agent ne reçoit sur son appareil que les données de **son service** (UDAP, CRMH…). Le serveur contrôle aussi les **écritures** et l'accès aux **fichiers** par service, auteur et délégation, limite le nombre d'essais de connexion et vide l'appareil à la déconnexion. Restent à traiter avant une homologation : le durcissement de Keycloak en production, l'identité fondée sur le courriel, les purges de données personnelles et le changement de service libre (voir §12).
+> **Résumé pour un lecteur non technique.** Les agents se connectent avec un courriel et un mot de passe gérés par Keycloak, un logiciel libre de gestion des identités. Seules les adresses inscrites sur une **liste blanche** peuvent créer un compte et s'y connecter. Chaque agent ne reçoit sur son appareil que les données de **son service** (UDAP, CRMH…). Le serveur contrôle aussi les **écritures** et l'accès aux **fichiers** par service, auteur et délégation, limite le nombre d'essais de connexion et vide l'appareil à la déconnexion. Restent à traiter avant une homologation : le durcissement de Keycloak en production, l'identité fondée sur le courriel, les purges de données personnelles et le changement de service libre (voir §12).
 
 ---
 
@@ -171,10 +171,11 @@ Aucune route n'échange de code d'autorisation OIDC : le seul moyen de créer un
 ### 4.1 Liste blanche
 
 - Table `whitelist(email, createdAt)`.
-- Vérifiée **uniquement** dans `/api/create-user`, sans tenir compte de la casse ni des espaces (`lower(trim(email))`) ; le courriel est enregistré en minuscules ([authService.ts](../packages/backend/src/services/authService.ts)).
+- Vérifiée à la création du compte, à chaque connexion (lien magique, code, ProConnect) et à chaque rafraîchissement de session, sans tenir compte de la casse ni des espaces (`lower(trim(email))`) ; le courriel est enregistré en minuscules ([authService.ts](../packages/backend/src/services/authService.ts)).
 - **Désactivée si `NODE_ENV=development`**. Sans `NODE_ENV` défini, l'application se comporte comme en production et la liste blanche est active (voir [04 §3.2](04-backend-api.md)).
 - Gérée par les administrateurs via `/api/admin/whitelist` (ajout, suppression, export).
-- **Retirer une adresse de la liste ne désactive pas le compte** : la connexion, le rafraîchissement et la synchronisation ne consultent pas la liste blanche. Pour bloquer un agent, il faut désactiver son compte dans Keycloak (et attendre l'expiration de son jeton d'accès).
+- **Retirer une adresse de la liste désactive le compte** : `DELETE /api/admin/whitelist` révoque aussitôt les sessions de l'agent (vérifiées à chaque requête), et il ne peut plus se reconnecter. Une adresse retirée autrement (en base) révoque les sessions au rafraîchissement suivant, soit au plus tard à l'expiration du jeton d'accès. Le compte et ses données restent : pour les effacer, `DELETE /api/admin/users/:id`.
+- La migration `0049` a inscrit dans la liste les courriels de tous les comptes existants, qui pouvaient jusque-là se connecter sans y figurer.
 - La table `whitelist` n'est pas modifiable par la synchronisation (§8).
 
 ### 4.2 Rôles
@@ -398,7 +399,7 @@ La CI ([main.yml](../.github/workflows/main.yml)) lance les **tests unitaires du
 
 - Authentification déléguée à **Keycloak** : mots de passe jamais stockés par l'application, jetons signés **RS256** vérifiés par clé publique (JWKS), avec contrôle de l'émetteur et de l'audience ; client **confidentiel** authentifié par assertion signée (`client-secret-jwt`).
 - Jetons d'accès **courts** (60 s dans le modèle de realm) ; déconnexion qui révoque le jeton hors ligne et vide l'appareil.
-- **Liste blanche** des adresses autorisées à créer un compte ; politique de mot de passe appliquée par le serveur ; liens de réinitialisation aléatoires, hachés, à usage unique, valables 24 h, sans énumération de comptes.
+- **Liste blanche** des adresses autorisées à créer un compte et à s'y connecter (un retrait désactive le compte) ; politique de mot de passe appliquée par le serveur ; liens de réinitialisation aléatoires, hachés, à usage unique, valables 24 h, sans énumération de comptes.
 - **Cloisonnement en lecture** par service et par département (PowerSync) et **en écriture** (liste blanche de tables et de colonnes, contrôle du service, de l'auteur et des délégations), couvert par des tests unitaires et de bout en bout.
 - Fichiers accessibles par **URL présignées** à durée limitée, réservées au service du document ; bucket privé ; type et taille des dépôts signés dans l'URL.
 - **Limitation de débit**, CORS limité au frontend, en-têtes de sécurité, requêtes SQL **paramétrées**, saisies échappées dans les courriels.
@@ -421,7 +422,6 @@ Le détail et les identifiants de suivi sont dans [16 — Risques et dette techn
 | Moyenne | Pas de rôle de réplication dédié pour PowerSync ; MongoDB sans authentification (SEC-11) | Rôle de réplication dédié, limité aux tables publiées ; authentification MongoDB |
 | Moyenne | Liens courts publics de 90 jours (48 bits d'aléa) ; nom du demandeur dans le nom du PDF de compte-rendu (SEC-08) | Raccourcir la durée si le métier l'accepte, augmenter l'aléa, nom de fichier neutre |
 | Moyenne | Un agent peut envoyer des courriels depuis l'adresse de l'application à des destinataires de son choix, 20 au plus par envoi (SEC-09) | Journal dédié des envois si le ministère l'exige |
-| Moyenne | Retrait de la liste blanche sans effet sur les comptes existants (SEC-24) | Désactiver le compte Keycloak en même temps |
 | Moyenne | Durées de conservation hors code (sauvegardes, journaux, Sentry, Keycloak, Brevo), sous-traitants incomplets (RGPD-01, RGPD-02) | Régler les durées dans Coolify et Sentry, retirer Keycloak, mettre à jour la politique |
 | Moyenne | Compte de service d'administration aux droits larges | Droits minimaux (`manage-users` seulement sur le realm `patrinotes`) |
 | Faible | Jetons stockés en IndexedDB sans CSP sur le frontend ; connexions internes sans TLS par défaut (SEC-10, SEC-12) | CSP au serveur du frontend ; `DATABASE_SSL=true` si le réseau n'est pas maîtrisé |
