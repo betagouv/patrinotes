@@ -109,7 +109,7 @@
     "dotenv": "^16.4.5",
     "dotenv-expand": "^11.0.6",
     "eslint": "^8.57.0",
-    "eslint-plugin-react-hooks": "^4.6.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.4.5",
     "mkdirp": "^3.0.1",
     "typescript": "^5.4",
