@@ -16,7 +16,7 @@
   "license": "ISC",
   "devDependencies": {
     "@react-pdf/types": "^2.7.0",
-    "@types/react": "^18.2.64",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^18.2.0",
     "typescript": "^5.4.5"
   },
@@ -26,7 +26,7 @@
     "date-fns": "^3.6.0",
     "linkify-html": "^4.3.2",
     "pastable": "^2.2.1",
-    "react": "^18.2.0",
+    "react": "^19.3.1",
     "react-dom": "^18.2.0",
     "react-pdf-html": "^2.0.4"
   }
