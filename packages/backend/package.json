@@ -55,7 +55,7 @@
     "date-fns": "^3.6.0",
     "debug": "^4.3.4",
     "dotenv": "^16.4.5",
-    "dotenv-expand": "^11.0.6",
+    "dotenv-expand": "^1000.0.0",
     "fastify": "^5.12.8",
     "jose": "^5.10.0",
     "kysely": "^0.28.17",
