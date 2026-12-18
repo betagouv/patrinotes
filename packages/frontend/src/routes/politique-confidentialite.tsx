@@ -160,12 +160,18 @@ const PolitiqueConfidentialite = () => {
           <Typography variant="body1">D'un droit de rectification ;</Typography>
         </li>
         <li>
+          <Typography variant="body1">D'un droit à l'effacement ;</Typography>
+        </li>
+        <li>
           <Typography variant="body1">D'un droit d'opposition ;</Typography>
         </li>
         <li>
           <Typography variant="body1">D'un droit à la limitation du traitement.</Typography>
         </li>
       </Box>
+      <Typography variant="body1">
+        Patrinotes ne procède à aucune prise de décision automatisée ni à aucun profilage.
+      </Typography>
       <Typography variant="body1">
         Pour les exercer, contactez nous à : <b>contact@patrinotes.beta.gouv.fr</b>
       </Typography>

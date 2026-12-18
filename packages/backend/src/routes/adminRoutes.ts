@@ -6,6 +6,7 @@ import { userTSchema } from "../services/authService";
 import { authenticateAdmin } from "./adminMiddleware";
 import { makeDebug } from "../features/debug";
 import { normalizeEmail } from "../features/email";
+import { erasePersonalData, exportPersonalData } from "../features/personalData";
 
 const debug = makeDebug("admin");
 
@@ -601,6 +602,45 @@ export const adminPlugin: FastifyPluginAsyncTypebox = async (fastify) => {
         page,
         limit,
       };
+    },
+  );
+
+  // RGPD: access request of an agent, received by email. JSON to send back to them.
+  fastify.get(
+    "/users/:id/personal-data",
+    { schema: { params: Type.Object({ id: Type.String() }) }, preHandler: [authenticateAdmin] },
+    async (request, reply) => {
+      const data = await exportPersonalData(request.params.id);
+      if (!data) throw new AppError(404, "Utilisateur non trouvé");
+
+      console.info(`[rgpd] personal data of user ${request.params.id} exported by ${request.user!.id}`);
+      reply.header("Content-Disposition", `attachment; filename="patrinotes-donnees-${request.params.id}.json"`);
+      return data;
+    },
+  );
+
+  // RGPD: erasure request of an agent. The email of the account is asked again, as a confirmation.
+  fastify.delete(
+    "/users/:id",
+    {
+      schema: {
+        params: Type.Object({ id: Type.String() }),
+        body: Type.Object({ confirmEmail: Type.String() }),
+        response: { 200: Type.Object({ message: Type.String() }) },
+      },
+      preHandler: [authenticateAdmin],
+    },
+    async (request) => {
+      const { id } = request.params;
+      const user = await db.selectFrom("user").select("email").where("id", "=", id).executeTakeFirst();
+      if (!user) throw new AppError(404, "Utilisateur non trouvé");
+      if (normalizeEmail(user.email) !== normalizeEmail(request.body.confirmEmail)) {
+        throw new AppError(400, "L'email de confirmation ne correspond pas à celui du compte");
+      }
+
+      await erasePersonalData(id);
+      console.info(`[rgpd] personal data of user ${id} erased by ${request.user!.id}`);
+      return { message: "Données de l'utilisateur supprimées" };
     },
   );
 };
