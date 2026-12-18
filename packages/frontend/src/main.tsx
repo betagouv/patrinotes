@@ -141,6 +141,11 @@ const matomoInstance = createInstance({
   urlBase: "https://stats.beta.gouv.fr/",
   siteId: 123,
   linkTracking: false,
+  configurations: {
+    // CNIL "exempted" audience measurement: no cookie, no referrer (it can carry tokens)
+    disableCookies: true,
+    setReferrerUrl: "",
+  },
 });
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
