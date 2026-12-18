@@ -88,7 +88,7 @@
     "#components/*": "./src/components/*"
   },
   "devDependencies": {
-    "@react-pdf/types": "^2.7.0",
+    "@react-pdf/types": "^2.15.0",
     "@tanstack/devtools-vite": "^0.2.13",
     "@tanstack/react-devtools": "^0.6.6",
     "@tanstack/router-vite-plugin": "^1.20.5",
