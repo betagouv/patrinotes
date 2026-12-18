@@ -32,7 +32,7 @@
     "cross-env": "^7.0.3",
     "drizzle-kit": "^0.31.6",
     "drizzle-orm": "^0.44.7",
-    "kysely-codegen": "^0.17.0",
+    "kysely-codegen": "^0.20.0",
     "tsup": "^8.0.2",
     "typescript": "^5.2.2",
     "vite": "^5.1.6",
