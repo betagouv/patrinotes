@@ -113,7 +113,7 @@
     "eslint-plugin-react-refresh": "^0.4.5",
     "mkdirp": "^3.0.1",
     "typescript": "^5.4",
-    "vite": "^5.1.6",
+    "vite": "^6.4.6",
     "vite-node": "^1.4.0",
     "vite-plugin-pwa": "^0.20.0",
     "vite-plugin-top-level-await": "^1.4.4",
